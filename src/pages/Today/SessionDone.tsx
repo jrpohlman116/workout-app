@@ -3,7 +3,8 @@ import { ChevronRight } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import { supabase } from '../../lib/supabase';
-import { backoffResult, tmDelta, tmSteps } from '../../lib/today/summary';
+import { backoffResult, sessionShare, tmDelta, tmSteps } from '../../lib/today/summary';
+import { shareWorkoutImage } from '../../lib/shareWorkout';
 import { summarizeSets } from '../../lib/today/accessories';
 import type { LiftId, TmUpdate, Unit } from '../../lib/programs/types';
 import type { LoggedSet, TodaySession } from '../../lib/today/session';
@@ -16,6 +17,8 @@ interface SessionDoneProps {
   lift: LiftId;
   liftName: string;
   eyebrow: string;
+  /** "5/3/1", "Juggernaut": named on the share image. */
+  programName: string;
   unit: Unit;
   session: TodaySession;
   planned: { top: { weight: number; reps: number } | null; backoffTarget: number; backoffWeight: number | null };
@@ -68,6 +71,24 @@ export default function SessionDone(props: SessionDoneProps) {
 
   const today = backoffResult(session.backoffs, planned.backoffTarget);
   const top = session.top;
+
+  const [sharing, setSharing] = useState(false);
+  const [shareError, setShareError] = useState(false);
+  const share = async () => {
+    setSharing(true);
+    setShareError(false);
+    const { params, text } = sessionShare({
+      liftName, eyebrow, programName: props.programName, date: new Date(), unit, top, backoffs: session.backoffs,
+      accessories: accessories.map((a, i) => ({ name: a.shownName, sets: session.accessories[i] ?? [] })),
+    });
+    try {
+      await shareWorkoutImage(params, text);
+    } catch {
+      setShareError(true);
+    } finally {
+      setSharing(false);
+    }
+  };
 
   if (showWave && tmUpdate) {
     const steps = top ? tmSteps({ liftName, lift, unit, previousTm: tmUpdate.previousTm, amrap: top, update: tmUpdate }) : [];
@@ -196,9 +217,19 @@ export default function SessionDone(props: SessionDoneProps) {
           </Card>
         )}
 
-        <Button fullWidth size="lg" onClick={() => (tmUpdate?.applied ? setShowWave(true) : props.onDone())}>
-          {tmUpdate?.applied ? 'See your new training max' : 'Done'}
-        </Button>
+        <div className="grid grid-cols-2 gap-3">
+          <Button fullWidth size="lg" variant="secondary" onClick={share} disabled={sharing}>
+            {sharing ? 'Preparing…' : 'Share'}
+          </Button>
+          <Button fullWidth size="lg" onClick={() => (tmUpdate?.applied ? setShowWave(true) : props.onDone())}>
+            {tmUpdate?.applied ? 'New training max' : 'Done'}
+          </Button>
+        </div>
+        {shareError && (
+          <p className="rounded-xl bg-white dark:bg-gray-800 p-3 text-center text-sm text-red-700 dark:text-red-300" role="alert">
+            Couldn’t share. Try again.
+          </p>
+        )}
       </div>
     </div>
   );

@@ -64,6 +64,9 @@ export function sessionSignals(session: ReadinessSession, earlier: ReadinessSess
     signals.push({
       kind: 'missed_top_set', lift: session.lift,
       text: `${name(session)} top set: ${session.topReps} of ${session.topTarget} reps`,
+      label: `${name(session)} top set`,
+      detail: 'Short of the target last session',
+      value: `${session.topReps} of ${session.topTarget} reps`,
     });
   }
   if (shortBackoffs(session, earlier)) {
@@ -72,12 +75,17 @@ export function sessionSignals(session: ReadinessSession, earlier: ReadinessSess
     signals.push({
       kind: 'short_backoffs', lift: session.lift,
       text: `${name(session)} back-offs: ${done} ${plural(done)}, your normal is ${normal}`,
+      label: `${name(session)} back-offs`,
+      detail: `Your normal is ${normal} ${plural(normal)}`,
+      value: `${done} ${plural(done)}`,
     });
   }
   if (earlyDropOff(session)) {
     signals.push({
       kind: 'early_dropoff', lift: session.lift,
       text: `${name(session)} back-offs fell short on the first set`,
+      label: `${name(session)} back-offs`,
+      detail: 'Fell short on the first set',
     });
   }
   return signals;

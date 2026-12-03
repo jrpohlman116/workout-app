@@ -1,7 +1,7 @@
 import { supabase } from '../supabase';
 import { localDate, toReadinessSession, type ReadinessSessionRow } from './fromSessions';
 import { computeReadiness } from './state';
-import { withWearable } from './wearable';
+import { wearableReadings, withWearable } from './wearable';
 import { isConnected, loadIntegrations, loadWearableDay, syncNow } from '../integrations';
 import type { CheckIn, Readiness, ReadinessSession, ReadinessSource, ReadinessState } from './types';
 
@@ -20,7 +20,7 @@ export interface ReadinessDay {
   score: number;
   state: ReadinessState;
   source: ReadinessSource;
-  inputs: { signals: Readiness['signals']; reason: string; note?: string; learning: boolean; sessions: number };
+  inputs: { signals: Readiness['signals']; readings?: Readiness['readings']; reason: string; note?: string; learning: boolean; sessions: number };
   overridden_to: ReadinessState | null;
   checkin: CheckIn | null;
 }
@@ -47,7 +47,7 @@ export function toReadinessDay(userId: string, date: string, r: Readiness, sessi
     score: r.score,
     state: r.state,
     source: r.source,
-    inputs: { signals: r.signals, reason: r.reason, note: r.note, learning: r.learning, sessions },
+    inputs: { signals: r.signals, readings: r.readings, reason: r.reason, note: r.note, learning: r.learning, sessions },
     overridden_to: null,
     checkin: checkIn,
   };
@@ -67,7 +67,7 @@ export async function getTodayReadiness(userId: string, now: Date = new Date()):
     .eq('date', date)
     .maybeSingle();
   if (error) throw error;
-  if (existing) return existing as ReadinessDay;
+  if (existing) return withLateReadings(existing as ReadinessDay);
 
   const sessions = await loadReadinessSessions(userId);
   let reading = computeReadiness({ sessions, today: date });
@@ -96,6 +96,33 @@ export async function getTodayReadiness(userId: string, now: Date = new Date()):
     .upsert(day, { onConflict: 'user_id,date', ignoreDuplicates: true });
   if (insertError) throw insertError;
   return day;
+}
+
+/**
+ * The day's state is fixed on the first open. When the wearable hadn't synced
+ * by then (or the row predates readings), attach today's values once they're
+ * in, so the sheet can show them. The state and score stay as they were.
+ */
+async function withLateReadings(day: ReadinessDay): Promise<ReadinessDay> {
+  if (day.inputs.readings?.length) return day;
+  try {
+    if (!isConnected(await loadIntegrations(day.user_id))) return day;
+    let wearable = await loadWearableDay(day.user_id, day.date);
+    // Nothing synced for today yet (the reading came before any sync): ask for one.
+    if (!wearable) {
+      await syncNow(day.date).catch(error => console.warn('Wearable sync failed:', error));
+      wearable = await loadWearableDay(day.user_id, day.date);
+    }
+    const readings = wearable ? wearableReadings(wearable) : [];
+    if (!readings.length) return day;
+    const inputs = { ...day.inputs, readings };
+    const { error } = await supabase.from('readiness_days').update({ inputs }).eq('user_id', day.user_id).eq('date', day.date);
+    if (error) console.warn('Failed to save wearable readings:', error);
+    return { ...day, inputs };
+  } catch (error) {
+    console.warn('Wearable readings unavailable:', error);
+    return day;
+  }
 }
 
 /** Records the optional check-in and the state it leads to ("Rough" lowers it one step). */
