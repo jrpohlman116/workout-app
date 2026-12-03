@@ -4,7 +4,7 @@ import FocusTrap from '../accessible/FocusTrap';
 import Button from '../ui/Button';
 import SectionLabel from '../ui/SectionLabel';
 import { useCountUp } from '../../hooks/useAnimations';
-import { buildShareImageBlob } from '../../lib/shareImage';
+import { shareWorkoutImage } from '../../lib/shareWorkout';
 
 interface CompletedAccessory {
   name: string;
@@ -66,7 +66,7 @@ export default function WorkoutSuccessModal({
   const handleShare = async () => {
     setShareState('preparing');
     try {
-      const blob = await buildShareImageBlob({
+      await shareWorkoutImage({
         liftName,
         waveLabel,
         heroLabel,
@@ -74,35 +74,10 @@ export default function WorkoutSuccessModal({
         unit: unitPreference,
         tonnage: Math.round(totalTonnage),
         accessories: completedAccessories,
-      });
-      if (!blob) throw new Error('Image generation unavailable');
-
-      const file = new File([blob], 'ironform-workout.png', { type: 'image/png' });
-      const shareData: ShareData & { files: File[] } = {
-        files: [file],
-        title: 'Ironform',
-        text: `${liftName} — ${heroValue} ${unitPreference} ${heroLabel.toLowerCase()}`,
-      };
-
-      if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) {
-        await navigator.share(shareData);
-      } else {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'ironform-workout.png';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-      }
+      }, `${liftName} — ${heroValue} ${unitPreference} ${heroLabel.toLowerCase()}`);
+      // Shared or cancelled: either way, back to idle.
       setShareState('idle');
-    } catch (error) {
-      // A user cancelling the native share sheet isn't a real failure.
-      if (error instanceof Error && error.name === 'AbortError') {
-        setShareState('idle');
-        return;
-      }
+    } catch {
       setShareState('error');
     }
   };

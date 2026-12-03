@@ -52,10 +52,12 @@ export async function loadWearableDay(userId: string, date: string): Promise<Wea
   const first = <K extends keyof WearableRow>(k: K) => rows.find(r => r[k] != null)?.[k] ?? null;
   return {
     date,
+    hrvProvider: rows.find(r => r.hrv_ms != null)?.provider ?? null,
+    sleepProvider: rows.find(r => r.sleep_minutes != null)?.provider ?? null,
     hrvMs: first('hrv_ms') as number | null,
     hrvBaselineMs: first('hrv_baseline_ms') as number | null,
     sleepMinutes: first('sleep_minutes') as number | null,
     sleepBaselineMinutes: first('sleep_baseline_minutes') as number | null,
-    runs: rows.flatMap(r => r.runs ?? []),
+    runs: rows.flatMap(r => (r.runs ?? []).map(run => ({ ...run, provider: r.provider }))),
   };
 }

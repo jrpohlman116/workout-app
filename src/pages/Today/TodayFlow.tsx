@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { ChevronRight, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProgramContext } from '../../hooks/useProgramContext';
 import { useTodayReadiness } from '../../hooks/useTodayReadiness';
@@ -17,6 +17,7 @@ import { additionalExercises, baseExercises, liftNames } from '../../lib/exercis
 import { sessionLimits } from '../../lib/readiness/effects';
 import { effectiveState, overrideFor } from '../../lib/readiness/override';
 import { saveOverride } from '../../lib/readiness/store';
+import { loadIntegrations, type Integration } from '../../lib/integrations';
 import type { ReadinessState } from '../../lib/readiness/types';
 import AccessibleModal from '../../components/accessible/AccessibleModal';
 import { readLastTime, readWarmupDisplay, saveLastTime } from '../../lib/today/prefs';
@@ -25,7 +26,6 @@ import { initialSession, sessionReducer, toDraft, type TodaySession } from '../.
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import RadioCards from '../../components/ui/RadioCards';
-import ReadinessChip from '../../components/today/ReadinessChip';
 import SetRow from '../../components/today/SetRow';
 import RestCard from '../../components/today/RestCard';
 import { EditSetSheet, ReadinessSheet, WhyWeightSheet } from '../../components/today/Sheets';
@@ -34,6 +34,13 @@ import AccessoriesStep from './AccessoriesStep';
 import SessionDone from './SessionDone';
 import { buildSessionRows, saveTodaySession, type SaveResult } from '../../lib/today/save';
 import { recordTrainingMaxChange } from '../../lib/programs/tmChanges';
+
+/** What the readiness card says the day is, for the state it runs at. */
+const STATE_HEADLINE: Record<ReadinessState, string> = {
+  green: 'Train as written',
+  yellow: 'Lighter day',
+  red: 'Recovery day',
+};
 
 const TIMES: { value: TimeAvailable; title: string }[] = [
   { value: 30, title: '30 min' },
@@ -55,6 +62,10 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
   const { user, profile, refreshProfile } = useAuth();
   const programCtx = useProgramContext();
   const readiness = useTodayReadiness(user?.id);
+  const [integrations, setIntegrations] = useState<Integration[] | null>(null);
+  useEffect(() => {
+    if (user) loadIntegrations(user.id).then(setIntegrations).catch(() => setIntegrations(null));
+  }, [user]);
   const { accessories } = useDayAccessories(lift);
   const unit = (profile?.unit_preference || 'lb') as Unit;
   const draftKey = user ? `jt_draft_${user.id}_${lift}` : null;
@@ -180,16 +191,23 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
         {header}
         <div className="max-w-md mx-auto px-4 py-6 space-y-4">
           <Card className="p-5 space-y-4">
-            <h2 className="text-h4 text-gray-900 dark:text-gray-100">Before you start</h2>
-            <div className="flex items-center justify-between gap-3">
-              <ReadinessChip state={state} overridden={overridden} />
-              {readiness && (
-                <button type="button" onClick={() => setSheet('readiness')} className="inline-flex items-center gap-0.5 min-h-[44px] text-sm font-semibold text-blue-600 dark:text-blue-400 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  Why? <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+            {readiness && (
+              <p className="flex items-baseline gap-1">
+                <span className="sr-only">Readiness score {readiness.score} out of 100</span>
+                <span aria-hidden="true" className="text-display-hero tabular-nums text-blue-800 dark:text-blue-300">{readiness.score}</span>
+                <span aria-hidden="true" className="text-body-lg leading-[1.625rem] text-gray-700 dark:text-gray-300">/100</span>
+              </p>
+            )}
+            <div className="space-y-1">
+              <h2 className="text-h2 text-gray-900 dark:text-gray-100">{STATE_HEADLINE[state]}</h2>
+              <p className="text-body-sm leading-5 text-gray-500 dark:text-gray-400">{readiness?.inputs.reason ?? 'Readiness is unavailable right now, so train as written.'}</p>
+              {overridden && (
+                <p className="text-body-sm leading-5 text-gray-500 dark:text-gray-400">You chose {state} over the suggested {suggested}.</p>
               )}
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">{readiness?.inputs.reason ?? 'Readiness is unavailable right now, so train as written.'}</p>
+            {readiness && (
+              <Button size="sm" onClick={() => setSheet('readiness')}>Change today’s plan</Button>
+            )}
             <h3 id="time-label" className="text-sm font-semibold text-gray-700 dark:text-gray-300">Time available</h3>
             <RadioCards<TimeAvailable>
               layout="segmented"
@@ -248,6 +266,7 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
             open={sheet === 'readiness'}
             onClose={() => setSheet(null)}
             readiness={readiness}
+            integrations={integrations}
             chosen={state}
             onChoose={chooseState}
             limits={sessionLimits(state, 60)}
@@ -326,6 +345,7 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
         lift={liftForSave}
         liftName={name}
         eyebrow={eyebrow}
+        programName={programCtx.program.name}
         unit={unit}
         session={session}
         planned={{ top: top ? { weight: top.weight, reps: top.reps } : null, backoffTarget: plan.backoff?.reps ?? 0, backoffWeight: plan.backoff?.weight ?? null }}
@@ -549,7 +569,7 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
           </Button>
         )}
 
-        <Button fullWidth variant="tertiary" onClick={() => setConfirmCancel(true)}>Cancel session</Button>
+        <Button fullWidth variant="secondary" onClick={() => setConfirmCancel(true)}>Cancel session</Button>
 
       </div>
 

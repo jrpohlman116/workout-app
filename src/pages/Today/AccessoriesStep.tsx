@@ -179,7 +179,7 @@ export default function AccessoriesStep({ userId, eyebrow, unit, planned, catalo
 
         {error && <p className="rounded-2xl bg-red-50 dark:bg-red-900/30 p-4 text-sm text-red-800 dark:text-red-200" role="alert">{error}</p>}
         <Button fullWidth size="lg" onClick={onFinish} disabled={saving}>{saving ? 'Saving…' : 'Finish session'}</Button>
-        <Button fullWidth variant="tertiary" onClick={onCancel} disabled={saving}>Cancel session</Button>
+        <Button fullWidth variant="secondary" onClick={onCancel} disabled={saving}>Cancel session</Button>
       </div>
 
       {editing && edit && (

@@ -5,6 +5,8 @@ export interface RadioCardOption<T> {
   value: T;
   title: string;
   description?: string;
+  /** Short label on the right of a card, such as "Suggested". Cards layout only. */
+  trailing?: string;
 }
 
 interface RadioCardsProps<T> {
@@ -15,9 +17,19 @@ interface RadioCardsProps<T> {
   labelId?: string;
   /** Used when no visible label element exists. */
   ariaLabel?: string;
-  /** 'segmented': one row of equal options, like the Time Picker. */
-  layout?: 'cards' | 'segmented';
+  /**
+   * 'segmented': one row of equal options, like the Time Picker.
+   * 'list': roomier rows matching the sheet list rows, like the readiness choice.
+   */
+  layout?: 'cards' | 'segmented' | 'list';
 }
+
+const listClass = (selected: boolean) =>
+  `p-3 rounded-xl transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
+    selected
+      ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
+      : 'bg-gray-50 dark:bg-gray-900/40 text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700'
+  }`;
 
 const segmentClass = (selected: boolean) =>
   `flex-1 min-h-[44px] py-2 rounded-lg text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
@@ -87,13 +99,20 @@ export default function RadioCards<T extends string | number>({
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(option.value)}
             onKeyDown={e => onKeyDown(e, index)}
-            className={segmented ? segmentClass(selected) : optionClass(selected)}
+            className={segmented ? segmentClass(selected) : layout === 'list' ? listClass(selected) : optionClass(selected)}
           >
             {segmented ? option.title : (
-              <>
-                <span className="block text-sm font-medium">{option.title}</span>
-                {option.description && <span className="block text-xs font-normal opacity-70 mt-0.5">{option.description}</span>}
-              </>
+              <span className="flex items-center justify-between gap-3">
+                <span>
+                  <span className={`block text-sm ${layout === 'list' ? 'font-semibold leading-5' : 'font-medium'}`}>{option.title}</span>
+                  {option.description && (
+                    <span className={`block text-xs font-normal mt-0.5 ${layout === 'list' ? `leading-4 ${selected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'}` : 'opacity-70'}`}>
+                      {option.description}
+                    </span>
+                  )}
+                </span>
+                {option.trailing && <span className="shrink-0 text-body-md-semibold">{option.trailing}</span>}
+              </span>
             )}
           </button>
         );

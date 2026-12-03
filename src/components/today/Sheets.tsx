@@ -5,22 +5,26 @@ import Button from '../ui/Button';
 import type { ReadinessDay } from '../../lib/readiness/store';
 import type { SessionLimits } from '../../lib/readiness/effects';
 import type { ReadinessState } from '../../lib/readiness/types';
+import { reasonRows } from '../../lib/readiness/display';
+import { isConnected, type Integration } from '../../lib/integrations';
 import RadioCards from '../ui/RadioCards';
 import { changesFor } from '../../lib/today/copy';
 import type { WeightExplanation } from '../../lib/today/plan';
 
 const STATE_WORD = { green: 'green', yellow: 'yellow', red: 'red' } as const;
 
-const CHOICES: { value: ReadinessState; title: string }[] = [
-  { value: 'green', title: 'Green · Train as written' },
-  { value: 'yellow', title: 'Yellow · Lighter day' },
-  { value: 'red', title: 'Red · Recovery day' },
+const CHOICES: { value: ReadinessState; title: string; description: string }[] = [
+  { value: 'green', title: 'Green', description: 'Train as written' },
+  { value: 'yellow', title: 'Yellow', description: 'Lighter day' },
+  { value: 'red', title: 'Red', description: 'Recovery day' },
 ];
 
-export function ReadinessSheet({ open, onClose, readiness, chosen, onChoose, limits }: {
+export function ReadinessSheet({ open, onClose, readiness, integrations, chosen, onChoose, limits }: {
   open: boolean;
   onClose: () => void;
   readiness: ReadinessDay;
+  /** The lifter's integrations right now; null while loading or when they failed to load. */
+  integrations: Integration[] | null;
   /** The state today runs at: the lifter's choice or the suggestion. */
   chosen: ReadinessState;
   onChoose: (state: ReadinessState) => void;
@@ -28,44 +32,49 @@ export function ReadinessSheet({ open, onClose, readiness, chosen, onChoose, lim
   limits: SessionLimits;
 }) {
   const { inputs } = readiness;
+  const rows = reasonRows(inputs, integrations ?? []);
+  // Ask by the live status, not the reading's source: the reading is fixed on
+  // the first open of the day, often before a wearable's data arrives.
+  const connected = integrations ? isConnected(integrations) : readiness.source === 'wearable';
   return (
     <AccessibleModal isOpen={open} onClose={onClose} title={`Why today is ${STATE_WORD[readiness.state]}`} sheet>
       <div className="space-y-4">
-        {inputs.signals.length > 0 ? (
+        {rows.length > 0 ? (
           <ul className="space-y-2">
-            {inputs.signals.map(s => (
-              <li key={s.kind + s.lift} className="rounded-xl bg-gray-50 dark:bg-gray-900/40 p-3 text-sm font-semibold text-gray-900 dark:text-gray-100">
-                {s.text}
+            {rows.map(row => (
+              <li key={row.key} className="flex items-center gap-3 rounded-xl bg-gray-50 dark:bg-gray-900/40 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-body-sm-semibold leading-5 text-gray-900 dark:text-gray-100">{row.label}</p>
+                  {row.detail && <p className="mt-0.5 text-xs leading-4 text-gray-500 dark:text-gray-400">{row.detail}</p>}
+                </div>
+                {row.value && <p className="shrink-0 whitespace-nowrap text-body-md-semibold text-gray-900 dark:text-gray-100">{row.value}</p>}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="rounded-xl bg-gray-50 dark:bg-gray-900/40 p-3 text-sm text-gray-900 dark:text-gray-100">{inputs.reason}</p>
+          <p className="rounded-xl bg-gray-50 dark:bg-gray-900/40 p-3 text-body-sm leading-5 text-gray-900 dark:text-gray-100">{inputs.reason}</p>
         )}
-        {inputs.note && <p className="text-sm text-gray-600 dark:text-gray-300">{inputs.note}</p>}
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          {readiness.source === 'wearable'
-            ? 'Based on Oura or Strava and your last sessions.'
-            : 'Based on your last sessions. Connect Oura or Strava in More → Integrations for sleep, HRV and runs.'}
-        </p>
-        <div>
-          <h3 id="readiness-choice" className="text-h4 text-gray-900 dark:text-gray-100 mb-1">How do you want to train today?</h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
-            You know your day best. Your choice changes volume, never weight, and Ironform logs it to tune readiness.
+        {inputs.note && <p className="text-body-sm leading-5 text-gray-500 dark:text-gray-400">{inputs.note}</p>}
+        {!connected && (
+          <p className="text-xs leading-4 text-gray-500 dark:text-gray-400">
+            Based on your last sessions. Connect Oura or Strava in More → Integrations for sleep, HRV and runs.
           </p>
-          <RadioCards<ReadinessState>
-            labelId="readiness-choice"
-            value={chosen}
-            onSelect={onChoose}
-            options={CHOICES.map(c => ({ ...c, description: c.value === readiness.state ? 'Suggested' : undefined }))}
-          />
-        </div>
-        <div>
-          <h3 className="text-h4 text-gray-900 dark:text-gray-100 mb-2">What changes today</h3>
-          <ul className="list-disc pl-5 space-y-1 text-sm text-gray-600 dark:text-gray-300">
-            {changesFor(limits).map(line => <li key={line}>{line}</li>)}
-          </ul>
-        </div>
+        )}
+        <h3 id="readiness-choice" className="text-h4 text-gray-900 dark:text-gray-100">How do you want to train today?</h3>
+        <p className="text-body-sm leading-5 text-gray-500 dark:text-gray-400">
+          You know your day best. Your choice changes volume, never weight, and Ironform logs it to tune readiness.
+        </p>
+        <RadioCards<ReadinessState>
+          layout="list"
+          labelId="readiness-choice"
+          value={chosen}
+          onSelect={onChoose}
+          options={CHOICES.map(c => ({ ...c, trailing: c.value === readiness.state ? 'Suggested' : undefined }))}
+        />
+        <h3 className="text-h4 text-gray-900 dark:text-gray-100">What changes today</h3>
+        <ul className="list-disc pl-5 space-y-2 text-body-sm leading-5 text-gray-500 dark:text-gray-400">
+          {changesFor(limits).map(line => <li key={line}>{line}</li>)}
+        </ul>
         <Button fullWidth onClick={onClose}>Got it</Button>
       </div>
     </AccessibleModal>
