@@ -50,9 +50,9 @@ describe('training max history', () => {
     expect(changeLabel(change({ old_tm: 240, new_tm: 227.5, reason: 'decrease' }), 'squat', 'lb')).toBe('−12.5 · dropped 5%');
   });
 
-  it('charts the last changes plus a dashed next-wave bar', () => {
-    expect(tmBars(history, 250)).toEqual([
-      { label: 'Aug', value: 210 }, { label: 'Sep', value: 220 }, { label: 'Oct', value: 230 }, { label: 'Nov', value: 240 },
+  it('charts the training max each wave ran on, then the next', () => {
+    expect(tmBars({ rows: history, lift: 'squat', waveTm: 240, next: 250, now: new Date('2026-12-01T12:00:00Z') })).toEqual([
+      { label: 'Sep', value: 210 }, { label: 'Oct', value: 220 }, { label: 'Nov', value: 230 }, { label: 'Dec', value: 240 },
       { label: 'Next', value: 250, next: true },
     ]);
   });

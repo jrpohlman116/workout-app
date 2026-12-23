@@ -5,11 +5,12 @@ import { useProgramContext } from '../../hooks/useProgramContext';
 import { useTodayReadiness } from '../../hooks/useTodayReadiness';
 import { useDayAccessories } from '../../hooks/useDayAccessories';
 import { useWakeLock } from '../../hooks/useWakeLock';
-import { trainingMaxFor } from '../../lib/programs/maxes';
+import { waveTrainingMaxes } from '../../lib/programs/waveTm';
+import { useTmChanges } from '../../hooks/useTmChanges';
 import { loadIncrement } from '../../lib/programs/shared/rounding';
 import { WAVE_ORDER } from '../../lib/programs/fiveThreeOne/engine';
 import { EMPTY_BACKOFF_STATE, nextBackoffState, type BackoffLiftState } from '../../lib/programs/backoffs';
-import type { LiftId, Unit } from '../../lib/programs/types';
+import type { Unit } from '../../lib/programs/types';
 import { BAR_WEIGHTS, calculateWarmupSets } from '../../lib/calculations';
 import { availablePlates } from '../../lib/plates';
 import { REST_TIMER_DEFAULTS } from '../../lib/constants';
@@ -113,13 +114,13 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
     setConfirmCancel(false);
     onDone();
   };
-  const trainingMaxes = useMemo(() => {
-    const out: Partial<Record<LiftId, number>> = {};
-    if (profile) for (const l of ['squat', 'bench', 'deadlift', 'ohp'] as LiftId[]) out[l] = trainingMaxFor(profile, l);
-    return out;
-  }, [profile]);
+  const tmChanges = useTmChanges();
+  const trainingMaxes = useMemo(
+    () => (profile && tmChanges ? waveTrainingMaxes(profile, tmChanges, block?.cycleIndex) : null),
+    [profile, tmChanges, block],
+  );
 
-  const plan = useMemo(() => (programCtx && block && day && profile
+  const plan = useMemo(() => (programCtx && block && day && profile && trainingMaxes
     ? buildTodayPlan({
         program: programCtx.program, day, block, trainingMaxes, unit, state: profile.program_state, plates: availablePlates(profile),
         readiness: state, time: session.time,
@@ -329,8 +330,11 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
   };
 
   if (session.stage === 'summary' && saved && !saveError) {
-    const tm = saved.tmUpdate?.applied ? saved.tmUpdate.newTm : plan.trainingMax;
     const nextBlock = programCtx.schedule.weeks[programCtx.currentIndex + 1];
+    // A new training max waits for the next wave; the rest of this one doesn't move.
+    const startsNewWave = !!nextBlock && nextBlock.cycleIndex !== block.cycleIndex;
+    const newTmNext = startsNewWave && !!saved.tmUpdate?.applied;
+    const tm = newTmNext ? saved.tmUpdate!.newTm : plan.trainingMax;
     const nextTop = nextBlock
       ? programCtx.program.prescribe({ block: nextBlock, lift: liftForSave, trainingMax: tm, unit, plates: availablePlates(profile) }).groups.find(g => g.kind === 'top')
       : undefined;
@@ -354,7 +358,11 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
         backoffNext={backoffNextFor()}
         topNext={nextTop && nextTop.pct != null ? {
           title: `Top set: ${Math.round(nextTop.pct * 1000) / 10}% of ${tm} ${unit}`,
-          detail: saved.tmUpdate?.applied ? 'Your new training max is already in.' : 'Training max only changes after the week 3 AMRAP.',
+          detail: newTmNext
+            ? 'Your new training max is already in.'
+            : saved.tmUpdate?.applied
+              ? 'This wave stays on it. Your new training max starts next wave.'
+              : 'Training max only changes after the week 3 AMRAP.',
         } : null}
         tmUpdate={saved.tmUpdate}
         nextWave={waveStart ? { top: fmt(waveStart.find(g => g.kind === 'top')), backoff: fmt(waveStart.find(g => g.kind === 'backoff')) } : null}
@@ -363,7 +371,7 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
           await recordTrainingMaxChange({ lift: liftForSave, update: saved.tmUpdate, topSet: session.top, cycleIndex: block.cycleIndex });
           setSaved({ ...saved, tmUpdate: { ...saved.tmUpdate, applied: true } });
         }}
-        onOpenHistory={onOpenProgress}
+        onOpenHistory={async () => { await refreshProfile(); onOpenProgress(); }}
         onDone={async () => { await refreshProfile(); onDone(); }}
       />
     );

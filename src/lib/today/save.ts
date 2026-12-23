@@ -3,7 +3,8 @@ import { supabase, type UserProfile } from '../supabase';
 import { backoffStateFromHistory, withBackoffState } from '../programs/backoffs';
 import { loadWaveHistory } from '../programs/history';
 import { sessionProgramFields } from '../programs/session';
-import { recordTrainingMaxChange } from '../programs/tmChanges';
+import { loadTmChanges, recordTrainingMaxChange } from '../programs/tmChanges';
+import { amrapChangeFor } from '../programs/waveTm';
 import type { LiftId, ProgramDefinition, TmUpdate, Unit, WeekBlock } from '../programs/types';
 import type { ReadinessState } from '../readiness/types';
 import type { TodayPlan } from './plan';
@@ -11,7 +12,8 @@ import type { TodaySession } from './session';
 
 // Saving a Today session. buildSessionRows is pure; saveTodaySession does the
 // writes and is safe to retry: the session row is written once, accessories
-// are replaced, and a training max update is only applied with the first write.
+// are replaced, and a training max update is only applied with the first write,
+// once per wave.
 
 export interface SessionRows {
   session: Record<string, unknown>;
@@ -105,7 +107,9 @@ export async function saveTodaySession(args: {
       if (stateError) console.warn('Failed to save back-off state:', stateError);
     }
 
-    const update = top ? program.updateTrainingMax({ lift, currentTm: args.trainingMax, block, topSet: top, history, unit }) : null;
+    let update = top ? program.updateTrainingMax({ lift, currentTm: args.trainingMax, block, topSet: top, history, unit }) : null;
+    // Repeating the AMRAP day must not move the training max a second time.
+    if (update && amrapChangeFor(await loadTmChanges(userId), lift, block.cycleIndex, profile.program_restarted_at)) update = null;
     if (update && program.id === 'five_three_one' && top) {
       try {
         await recordTrainingMaxChange({ lift, update, topSet: top, cycleIndex: block.cycleIndex });

@@ -44,3 +44,19 @@ export async function recordTrainingMaxChange(args: Parameters<typeof tmChangeAr
   if (error) throw error;
   return data as TrainingMaxChange;
 }
+
+/** All of a user's training max changes, oldest first. Empty if they can't be read. */
+export async function loadTmChanges(userId: string): Promise<TrainingMaxChange[]> {
+  try {
+    const { data, error } = await supabase
+      .from('training_max_changes')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    return (data ?? []) as TrainingMaxChange[];
+  } catch (error) {
+    console.warn('Failed to load training max history:', error);
+    return [];
+  }
+}
