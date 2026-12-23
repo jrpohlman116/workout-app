@@ -13,8 +13,16 @@ export function useTodayReadiness(userId: string | undefined, enabled = true) {
   useEffect(() => {
     if (!userId || !enabled) return;
     let cancelled = false;
-    getTodayReadiness(userId)
-      .then(day => { if (!cancelled) setReadiness(day); })
+    let late: ReadinessDay['inputs'] | null = null;
+    // Only the inputs are taken from a late update, so a state the lifter has
+    // changed meanwhile stays as they set it.
+    const addLate = (day: ReadinessDay) => {
+      if (cancelled) return;
+      late = day.inputs;
+      setReadiness(current => (current ? { ...current, inputs: day.inputs } : current));
+    };
+    getTodayReadiness(userId, new Date(), addLate)
+      .then(day => { if (!cancelled) setReadiness(late ? { ...day, inputs: late } : day); })
       .catch(error => console.warn('Readiness unavailable:', error));
     return () => { cancelled = true; };
   }, [userId, enabled]);
