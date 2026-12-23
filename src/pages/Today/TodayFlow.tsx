@@ -12,7 +12,7 @@ import { loadIncrement } from '../../lib/programs/shared/rounding';
 import { WAVE_ORDER } from '../../lib/programs/fiveThreeOne/engine';
 import { EMPTY_BACKOFF_STATE, nextBackoffState, type BackoffLiftState } from '../../lib/programs/backoffs';
 import type { Unit } from '../../lib/programs/types';
-import { BAR_WEIGHTS, calculateWarmupSets } from '../../lib/calculations';
+import { calculateWarmupSets } from '../../lib/calculations';
 import { availablePlates } from '../../lib/plates';
 import { REST_TIMER_DEFAULTS } from '../../lib/constants';
 import { additionalExercises, baseExercises, liftNames } from '../../lib/exercises';
@@ -32,6 +32,7 @@ import SetRow from '../../components/today/SetRow';
 import RestCard from '../../components/today/RestCard';
 import { EditSetSheet, ReadinessSheet, WhyWeightSheet } from '../../components/today/Sheets';
 import WarmupCard from '../../components/today/WarmupCard';
+import { barWeightFor, walkoutFor, warmupOptions } from '../../lib/warmupSettings';
 import AccessoriesStep from './AccessoriesStep';
 import SessionDone from './SessionDone';
 import { buildSessionRows, saveTodaySession, type SaveResult } from '../../lib/today/save';
@@ -168,7 +169,7 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
   const liftLift = plan.lift;
   const name = liftNames[liftLift] ?? liftLift;
   const plates = availablePlates(profile);
-  const bar = BAR_WEIGHTS[unit] ?? 45;
+  const bar = barWeightFor(profile, unit);
   const platesFor = (w: number) => platesPerSide(w, bar, plates);
   const phaseIndex = WAVE_ORDER.indexOf(block.phase as typeof WAVE_ORDER[number]);
   const weekLabel = phaseIndex >= 0 ? `Week ${phaseIndex + 1}` : programCtx.program.weekLabel(block);
@@ -412,8 +413,12 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
   const showBackoffs = !!backoff && session.top != null;
   const topDone = session.top != null;
   const warmups = top && display !== 'off'
-    ? calculateWarmupSets(top.weight, unit, liftLift).fixedSets.map(w => ({ weight: w.weight, reps: w.reps, plates: platesFor(w.weight), percentage: w.percentage }))
+    ? calculateWarmupSets(top.weight, unit, liftLift, warmupOptions(profile, unit, liftLift)).fixedSets.map(w => ({ weight: w.weight, reps: w.reps, plates: platesFor(w.weight), percentage: w.percentage }))
     : [];
+  const walkoutRange = top && display !== 'off'
+    ? walkoutFor(profile, top.weight, unit, liftLift, block.phase === 'deload')
+    : null;
+  const walkout = walkoutRange && { ...walkoutRange, plates: platesFor(walkoutRange.low) };
   const warmupsFinished = session.warmupsSkipped || session.warmupsDone >= warmups.length;
   // The top set is next unless warm-ups are open and under way.
   const warmingUp = warmups.length > 0 && warmupOpen && !warmupsFinished && !topDone;
@@ -448,6 +453,7 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
         {warmups.length > 0 && !topDone && !session.warmupsSkipped && (
           <WarmupCard
             sets={warmups}
+            walkout={walkout}
             unit={unit}
             topSetWeight={top!.weight}
             done={session.warmupsDone}

@@ -11,6 +11,7 @@ import { useProgramContext } from '../../hooks/useProgramContext';
 import type { LiftId, SessionSummary, TmUpdate, Unit } from '../../lib/programs/types';
 import { REST_TIMER_DEFAULTS, RestTimerKind, PHASE_LABELS } from '../../lib/constants';
 import { availablePlates as platesOf } from '../../lib/plates';
+import { walkoutFor, warmupOptions } from '../../lib/warmupSettings';
 import { supabase } from '../../lib/supabase';
 import { useWorkoutTemplate } from '../../hooks/useWorkoutTemplate';
 import { useWeeklyVariationCredit } from '../../hooks/useWeeklyVariationCredit';
@@ -1165,6 +1166,8 @@ export default function WorkoutDetailPage({ liftType, onBack, onNavigateToProgre
             badDayDrop={badDayDrop}
             onBadDayDrop={handleBadDayDrop}
             availablePlates={availablePlates}
+            warmupOptions={warmupOptions(profile, profile.unit_preference || 'lb', liftType)}
+            walkout={walkoutFor(profile, mainConfig?.weight ?? 0, profile.unit_preference || 'lb', liftType, currentBlock?.phase === 'deload')}
             onUpdateSet={updateMainSet}
             onUpdateSetValues={updateMainSetValues}
             onAddSet={addMainSet}

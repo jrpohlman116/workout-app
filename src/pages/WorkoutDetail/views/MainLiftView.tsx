@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Play, Plus } from 'lucide-react';
-import { WavePhase, WarmupFeel, calculateWarmupSets, getRoundingIncrement } from '../../../lib/calculations';
+import { WavePhase, WarmupFeel, WarmupOptions, calculateWarmupSets, getRoundingIncrement } from '../../../lib/calculations';
 import { RPE_OPTIONS, RPE_DESCRIPTIONS, RpeValue } from '../../../lib/constants';
 
 // Juggernaut's feel-based warm-up: the working weight shows as a ±4% range
@@ -33,6 +33,9 @@ interface MainLiftViewProps {
   /** User's available plates for the current unit — enables per-side
       plate-loading hints on warm-ups and working weights. */
   availablePlates?: number[];
+  /** The lifter's bar, preset and start weight for this lift. */
+  warmupOptions?: WarmupOptions;
+  walkout?: { low: number; high: number } | null;
   onUpdateSet: (index: number, field: 'reps' | 'weight', value: string) => void;
   /** Atomic reps+weight(+rpe+vbt) commit from the focused set-logging modal —
       sequential onUpdateSet calls would clobber each other in one batch. */
@@ -71,6 +74,8 @@ export default function MainLiftView({
   badDayDrop = 0,
   onBadDayDrop,
   availablePlates,
+  warmupOptions,
+  walkout,
   onUpdateSet,
   onUpdateSetValues,
   onAddSet,
@@ -106,7 +111,7 @@ export default function MainLiftView({
   };
 
   const warmupBase = baseWeight ?? topSetWeight;
-  const warmup = warmupBase > 0 ? calculateWarmupSets(warmupBase, unitPreference, liftType) : null;
+  const warmup = warmupBase > 0 ? calculateWarmupSets(warmupBase, unitPreference, liftType, { ...warmupOptions, approachSingle: true }) : null;
   const adjustedWeight = set4Feel && set5Feel && warmup ? warmup.getAdjustedWorkingWeight(set4Feel, set5Feel) : null;
 
   // Working weights display as a ±4% range until the warm-up flow locks
@@ -138,7 +143,7 @@ export default function MainLiftView({
     <div className="max-w-md mx-auto px-4 py-6 space-y-6">
       {warmup && (
         <Card className="p-6">
-          <h2 className="font-semibold text-gray-900 dark:text-gray-100 mb-1">Warm-up Progression</h2>
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100 mb-1">Warm-up progression</h2>
           <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
             {warmupComplete
               ? `Done — working weight ${adjustedWeight ?? warmupBase} ${unitPreference}.`
@@ -154,7 +159,7 @@ export default function MainLiftView({
             icon={warmupComplete ? <Check className="w-4 h-4" /> : <Play className="w-4 h-4" />}
             onClick={() => setShowWarmupFlow(true)}
           >
-            {warmupComplete ? 'Warm-up done — review' : checkedWarmups > 0 ? 'Continue Warm-up' : 'Start Warm-up'}
+            {warmupComplete ? 'Warm-up done — review' : checkedWarmups > 0 ? 'Continue warm-up' : 'Start warm-up'}
           </Button>
           {badDayDrop > 0 && (
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-3" role="status">
@@ -328,6 +333,7 @@ export default function MainLiftView({
           isAmap={isAmapRow}
           unit={unitPreference}
           availablePlates={availablePlates ?? []}
+          barWeight={warmupOptions?.bar}
           onSave={(reps, weight, rpe, vbt) => {
             if (onUpdateSetValues) {
               onUpdateSetValues(logSetIndex, reps, weight, rpe, vbt);
@@ -354,6 +360,8 @@ export default function MainLiftView({
           unit={unitPreference}
           availablePlates={availablePlates ?? []}
           warmupChecks={warmupChecks ?? []}
+          barWeight={warmupOptions?.bar}
+          walkout={walkout}
           set4Feel={set4Feel}
           set5Feel={set5Feel}
           badDayDrop={badDayDrop}
