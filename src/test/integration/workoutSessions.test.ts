@@ -135,46 +135,29 @@ describe('Workout Sessions Database Operations', () => {
     expect(data?.every(s => s.cycle === 1 && s.week === 1)).toBe(true);
   });
 
-  it('should update workout session', async () => {
-    const session = await createTestWorkoutSession(userId, {
-      weight_lifted: 270,
-      reps_performed: 5,
-    });
+  // Logged sessions are history: there's no UPDATE or DELETE policy, and RLS
+  // makes both do nothing rather than fail.
+  it("doesn't let a session be changed after it's logged", async () => {
+    const session = await createTestWorkoutSession(userId, { weight_lifted: 270, reps_performed: 5 });
 
-    const { data, error } = await supabase
+    const { data: changed } = await supabase
       .from('workout_sessions')
-      .update({
-        weight_lifted: 280,
-        reps_performed: 6,
-        calculated_1rm: 333,
-      })
+      .update({ weight_lifted: 280, reps_performed: 6 })
       .eq('id', session.id)
-      .select()
-      .single();
+      .select();
+    expect(changed).toHaveLength(0);
 
-    expect(error).toBeNull();
-    expect(data?.weight_lifted).toBe(280);
-    expect(data?.reps_performed).toBe(6);
-    expect(data?.calculated_1rm).toBe(333);
+    const { data } = await supabase.from('workout_sessions').select('*').eq('id', session.id).single();
+    expect(data).toMatchObject({ weight_lifted: 270, reps_performed: 5 });
   });
 
-  it('should delete workout session', async () => {
+  it("doesn't let a session be deleted", async () => {
     const session = await createTestWorkoutSession(userId);
 
-    const { error: deleteError } = await supabase
-      .from('workout_sessions')
-      .delete()
-      .eq('id', session.id);
+    await supabase.from('workout_sessions').delete().eq('id', session.id);
 
-    expect(deleteError).toBeNull();
-
-    const { data, error } = await supabase
-      .from('workout_sessions')
-      .select('*')
-      .eq('id', session.id);
-
-    expect(error).toBeNull();
-    expect(data).toHaveLength(0);
+    const { data } = await supabase.from('workout_sessions').select('id').eq('id', session.id);
+    expect(data).toHaveLength(1);
   });
 
   it('should enforce RLS - users cannot see other users sessions', async () => {

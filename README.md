@@ -107,3 +107,8 @@ src/
 supabase/
   migrations/         # Ordered SQL migrations
 ```
+
+## Tests
+
+- `npm run test:unit`: no services needed.
+- `npm run test:integration` and `npm run test:e2e`: run against a local Supabase, never a hosted project. Needs Docker; start it with `npx supabase start`. The first e2e run also needs `npx playwright install chromium`.
