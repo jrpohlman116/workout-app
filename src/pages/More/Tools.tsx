@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { BAR_WEIGHTS, calculateWarmupSets } from '../../lib/calculations';
+import { BAR_WEIGHTS, calculateWarmupSets, convertWeightUnit } from '../../lib/calculations';
 import { availablePlates } from '../../lib/plates';
 import { trainingMaxFor } from '../../lib/programs/maxes';
 import { trainingMaxesForWave } from '../../lib/programs/tmTiming';
@@ -96,28 +96,47 @@ export function PercentageChart() {
   );
 }
 
-/** Openers, seconds and thirds from your tested maxes. */
+/**
+ * Openers, seconds and thirds from your tested maxes, in lb or kg. The unit
+ * toggle is for this page only and never changes the saved preference.
+ */
 export function AttemptPicker() {
   const { profile } = useAuth();
-  const unit = profile?.unit_preference || 'lb';
+  const savedUnit = profile?.unit_preference || 'lb';
+  const [pickedUnit, setPickedUnit] = useState<'lb' | 'kg' | null>(null);
+  const unit = pickedUnit ?? savedUnit;
   const tested: Partial<Record<LiftId, number | null | undefined>> = {
     squat: profile?.squat_tested_max, bench: profile?.bench_tested_max, deadlift: profile?.deadlift_tested_max,
   };
   const [lift, setLift] = useState<LiftId>('squat');
-  const [override, setOverride] = useState('');
-  const max = parseFloat(override) || tested[lift] || 0;
-  const attempts = max > 0 ? meetAttempts(max, lift, unit, availablePlates(profile)) : [];
+  // Kept with the unit it was typed in, so switching back and forth can't drift.
+  const [override, setOverride] = useState<{ text: string; unit: string }>({ text: '', unit: savedUnit });
+  const shown = (value: number) => Math.round(value * 10) / 10;
+  const typed = parseFloat(override.text);
+  const overrideText = override.unit === unit || !typed ? override.text : String(shown(convertWeightUnit(typed, override.unit, unit)));
+  const testedHere = tested[lift] ? convertWeightUnit(tested[lift] as number, savedUnit, unit) : 0;
+  const max = typed ? convertWeightUnit(typed, override.unit, unit) : testedHere;
+  // Each unit loads with its own plates.
+  const plates = availablePlates({ ...profile, unit_preference: unit });
+  const attempts = max > 0 ? meetAttempts(max, lift, unit, plates) : [];
 
   return (
     <Card className="p-5 space-y-4">
-      <LiftPicker value={lift} onChange={l => { setLift(l); setOverride(''); }} lifts={['squat', 'bench', 'deadlift']} />
+      <LiftPicker value={lift} onChange={l => { setLift(l); setOverride({ text: '', unit }); }} lifts={['squat', 'bench', 'deadlift']} />
+      <RadioCards<'lb' | 'kg'>
+        layout="segmented"
+        ariaLabel="Units"
+        value={unit === 'kg' ? 'kg' : 'lb'}
+        onSelect={setPickedUnit}
+        options={[{ value: 'lb', title: 'lb' }, { value: 'kg', title: 'kg' }]}
+      />
       <Input
         label={`1RM to plan from (${unit})`}
         type="number"
         inputMode="decimal"
-        value={override}
-        onChange={e => setOverride(e.target.value)}
-        placeholder={tested[lift] ? `Your tested max: ${tested[lift]}` : 'e.g. 315'}
+        value={overrideText}
+        onChange={e => setOverride({ text: e.target.value, unit })}
+        placeholder={testedHere ? `Your tested max: ${shown(testedHere)}` : unit === 'kg' ? 'e.g. 140' : 'e.g. 315'}
       />
       {attempts.length > 0 && (
         <ol className="space-y-2">

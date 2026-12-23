@@ -57,8 +57,16 @@ export function toReadinessDay(userId: string, date: string, r: Readiness, sessi
  * Today's reading: the stored row when there is one, otherwise computed from
  * recent sessions and stored. Two tabs opening at once both compute the same
  * value; the second insert is ignored.
+ *
+ * A stored day is returned at once. Wearable values still missing from it are
+ * fetched in the background and passed to `onLateReadings`, so a slow or
+ * failing sync never hides today's state.
  */
-export async function getTodayReadiness(userId: string, now: Date = new Date()): Promise<ReadinessDay> {
+export async function getTodayReadiness(
+  userId: string,
+  now: Date = new Date(),
+  onLateReadings?: (day: ReadinessDay) => void,
+): Promise<ReadinessDay> {
   const date = localDate(now);
   const { data: existing, error } = await supabase
     .from('readiness_days')
@@ -67,7 +75,12 @@ export async function getTodayReadiness(userId: string, now: Date = new Date()):
     .eq('date', date)
     .maybeSingle();
   if (error) throw error;
-  if (existing) return withLateReadings(existing as ReadinessDay);
+  if (existing) {
+    const stored = existing as ReadinessDay;
+    // withLateReadings handles its own errors and returns `stored` unchanged.
+    void withLateReadings(stored).then(late => { if (late !== stored) onLateReadings?.(late); });
+    return stored;
+  }
 
   const sessions = await loadReadinessSessions(userId);
   let reading = computeReadiness({ sessions, today: date });
@@ -98,23 +111,44 @@ export async function getTodayReadiness(userId: string, now: Date = new Date()):
   return day;
 }
 
+/** How long to wait before asking Oura again for a night it didn't have. */
+const RESYNC_AFTER_MS = 10 * 60 * 1000;
+const READING_ORDER = ['hrv', 'sleep', 'run'];
+/** When each day last asked, since a failing sync never moves last_synced_at. */
+const lastAsked = new Map<string, number>();
+
 /**
- * The day's state is fixed on the first open. When the wearable hadn't synced
- * by then (or the row predates readings), attach today's values once they're
- * in, so the sheet can show them. The state and score stay as they were.
+ * The day's state is fixed on the first open. When a wearable hadn't synced by
+ * then (or the row predates readings), attach its values once they're in, so
+ * the sheet can show them. The state and score stay as they were.
  */
 async function withLateReadings(day: ReadinessDay): Promise<ReadinessDay> {
-  if (day.inputs.readings?.length) return day;
+  const stored = day.inputs.readings ?? [];
+  const hasNight = stored.some(r => r.kind === 'hrv' || r.kind === 'sleep');
+  if (hasNight) return day;
   try {
-    if (!isConnected(await loadIntegrations(day.user_id))) return day;
+    const integrations = await loadIntegrations(day.user_id);
+    if (!isConnected(integrations)) return day;
+    // Strava's run alone mustn't stop us looking for Oura's night. A day with
+    // no run is normal, so only Oura counts as missing.
+    const oura = integrations.find(i => i.provider === 'oura' && i.status !== 'disconnected');
+    if (stored.length && !oura) return day;
+
     let wearable = await loadWearableDay(day.user_id, day.date);
-    // Nothing synced for today yet (the reading came before any sync): ask for one.
-    if (!wearable) {
+    const nightMissing = oura && wearable && wearable.hrvMs == null && wearable.sleepMinutes == null;
+    const key = `${day.user_id} ${day.date}`;
+    const lastTry = Math.max(lastAsked.get(key) ?? 0, oura?.last_synced_at ? Date.parse(oura.last_synced_at) : 0);
+    const due = Date.now() - lastTry > RESYNC_AFTER_MS;
+    // A sync fetches today's data, so it's only asked for on the day itself.
+    if (day.date === localDate() && (!wearable || (nightMissing && due))) {
+      lastAsked.set(key, Date.now());
       await syncNow(day.date).catch(error => console.warn('Wearable sync failed:', error));
       wearable = await loadWearableDay(day.user_id, day.date);
     }
-    const readings = wearable ? wearableReadings(wearable) : [];
-    if (!readings.length) return day;
+
+    const added = (wearable ? wearableReadings(wearable) : []).filter(r => !stored.some(s => s.kind === r.kind));
+    if (!added.length) return day;
+    const readings = [...stored, ...added].sort((a, b) => READING_ORDER.indexOf(a.kind) - READING_ORDER.indexOf(b.kind));
     const inputs = { ...day.inputs, readings };
     const { error } = await supabase.from('readiness_days').update({ inputs }).eq('user_id', day.user_id).eq('date', day.date);
     if (error) console.warn('Failed to save wearable readings:', error);

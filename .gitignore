@@ -25,3 +25,7 @@ dist-ssr
 supabase/.temp/
 workout-app-vault/
 .impeccable/
+
+# Playwright
+test-results/
+playwright-report/
