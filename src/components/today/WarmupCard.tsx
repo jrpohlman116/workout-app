@@ -7,11 +7,15 @@ export interface WarmupSet {
   weight: number;
   reps: number;
   plates: string | null;
+  /** Percent of the top set; 0 for the empty bar. */
+  percentage?: number;
 }
 
 interface WarmupCardProps {
   sets: WarmupSet[];
   unit: string;
+  /** Today's top set weight, which every percentage is of. */
+  topSetWeight: number;
   done: number;
   open: boolean;
   onToggle: () => void;
@@ -26,7 +30,7 @@ interface WarmupCardProps {
  * change the top set, round to 5 lb on every lift, and are not saved with the
  * session's main sets.
  */
-export default function WarmupCard({ sets, unit, done, open, onToggle, onLog, onSkip, restLeft }: WarmupCardProps) {
+export default function WarmupCard({ sets, unit, topSetWeight, done, open, onToggle, onLog, onSkip, restLeft }: WarmupCardProps) {
   const lightest = sets.find(s => s.weight > sets[0]?.weight)?.weight;
   const heaviest = sets[sets.length - 1]?.weight;
   const summary = lightest != null && heaviest != null
@@ -73,7 +77,7 @@ export default function WarmupCard({ sets, unit, done, open, onToggle, onLog, on
                   weight={s.weight}
                   reps={s.reps}
                   unit={unit}
-                  plates={i === 0 ? 'Empty bar' : s.plates}
+                  plates={s.percentage ? [`${s.percentage}% of top set`, s.plates].filter(Boolean).join(' · ') : 'Empty bar'}
                   state={i < done ? 'done' : i === done ? 'current' : 'upcoming'}
                   onLog={i === done ? onLog : undefined}
                 />
@@ -81,7 +85,7 @@ export default function WarmupCard({ sets, unit, done, open, onToggle, onLog, on
             ))}
           </ol>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Warm-ups round to {unit === 'kg' ? '2.5' : '5'} to keep plate changes simple. Logging them is optional and never changes your top set.
+            Percentages are of today’s {topSetWeight} {unit} top set, not your training max. Warm-ups round to {unit === 'kg' ? '2.5' : '5'} to keep plate changes simple. Logging them is optional and never changes your top set.
           </p>
         </div>
       )}

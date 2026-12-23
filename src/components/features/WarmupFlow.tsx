@@ -97,7 +97,7 @@ export default function WarmupFlow({
           <>
             <div className="text-center">
               <p className="text-xs tracking-wide font-semibold text-gray-500 dark:text-gray-400 mb-1">
-                Set {step + 1} of {fixedCount} — {currentFixed.percentage === 0 ? 'Empty bar' : `${currentFixed.percentage}%`}
+                Set {step + 1} of {fixedCount} — {currentFixed.percentage === 0 ? 'Empty bar' : `${currentFixed.percentage}% of your ${plannedWeight} ${unit} top set`}
               </p>
               <p className="text-display-lg tabular-nums text-gray-900 dark:text-gray-100">
                 {currentFixed.weight}

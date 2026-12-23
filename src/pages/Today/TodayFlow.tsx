@@ -5,11 +5,12 @@ import { useProgramContext } from '../../hooks/useProgramContext';
 import { useTodayReadiness } from '../../hooks/useTodayReadiness';
 import { useDayAccessories } from '../../hooks/useDayAccessories';
 import { useWakeLock } from '../../hooks/useWakeLock';
-import { trainingMaxFor } from '../../lib/programs/maxes';
+import { trainingMaxesForWave } from '../../lib/programs/tmTiming';
+import { useTrainingMaxChanges } from '../../hooks/useTrainingMaxChanges';
 import { loadIncrement } from '../../lib/programs/shared/rounding';
 import { WAVE_ORDER } from '../../lib/programs/fiveThreeOne/engine';
 import { EMPTY_BACKOFF_STATE, nextBackoffState, type BackoffLiftState } from '../../lib/programs/backoffs';
-import type { LiftId, Unit } from '../../lib/programs/types';
+import type { Unit } from '../../lib/programs/types';
 import { BAR_WEIGHTS, calculateWarmupSets } from '../../lib/calculations';
 import { availablePlates } from '../../lib/plates';
 import { REST_TIMER_DEFAULTS } from '../../lib/constants';
@@ -113,13 +114,14 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
     setConfirmCancel(false);
     onDone();
   };
-  const trainingMaxes = useMemo(() => {
-    const out: Partial<Record<LiftId, number>> = {};
-    if (profile) for (const l of ['squat', 'bench', 'deadlift', 'ohp'] as LiftId[]) out[l] = trainingMaxFor(profile, l);
-    return out;
-  }, [profile]);
+  const tmChanges = useTrainingMaxChanges();
+  // Each wave runs on its own max, even after its AMRAP has set the next one.
+  const trainingMaxes = useMemo(
+    () => (profile && tmChanges ? trainingMaxesForWave(profile, tmChanges, block?.cycleIndex) : null),
+    [profile, tmChanges, block],
+  );
 
-  const plan = useMemo(() => (programCtx && block && day && profile
+  const plan = useMemo(() => (programCtx && block && day && profile && trainingMaxes
     ? buildTodayPlan({
         program: programCtx.program, day, block, trainingMaxes, unit, state: profile.program_state, plates: availablePlates(profile),
         readiness: state, time: session.time,
@@ -310,7 +312,7 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
       });
       const result = await saveTodaySession({
         existingSessionId: saved?.sessionId ?? null, rows, userId: user.id, profile,
-        program: programCtx.program, lift: liftForSave, block, trainingMax: plan.trainingMax, unit,
+        program: programCtx.program, lift: liftForSave, block, trainingMax: plan.trainingMax, tmChanges: tmChanges ?? [], unit,
         top: session.top,
       });
       setSaved(result);
@@ -329,8 +331,10 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
   };
 
   if (session.stage === 'summary' && saved && !saveError) {
-    const tm = saved.tmUpdate?.applied ? saved.tmUpdate.newTm : plan.trainingMax;
     const nextBlock = programCtx.schedule.weeks[programCtx.currentIndex + 1];
+    // The new max starts with the next wave, so not with this wave's deload.
+    const startsNext = !!saved.tmUpdate?.applied && nextBlock?.cycleIndex !== block.cycleIndex;
+    const tm = startsNext ? saved.tmUpdate!.newTm : plan.trainingMax;
     const nextTop = nextBlock
       ? programCtx.program.prescribe({ block: nextBlock, lift: liftForSave, trainingMax: tm, unit, plates: availablePlates(profile) }).groups.find(g => g.kind === 'top')
       : undefined;
@@ -354,7 +358,7 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
         backoffNext={backoffNextFor()}
         topNext={nextTop && nextTop.pct != null ? {
           title: `Top set: ${Math.round(nextTop.pct * 1000) / 10}% of ${tm} ${unit}`,
-          detail: saved.tmUpdate?.applied ? 'Your new training max is already in.' : 'Training max only changes after the week 3 AMRAP.',
+          detail: startsNext ? 'Your new training max is in.' : saved.tmUpdate?.applied ? 'Your new training max starts next wave.' : 'Training max only changes after the week 3 AMRAP.',
         } : null}
         tmUpdate={saved.tmUpdate}
         nextWave={waveStart ? { top: fmt(waveStart.find(g => g.kind === 'top')), backoff: fmt(waveStart.find(g => g.kind === 'backoff')) } : null}
@@ -402,7 +406,7 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
   const showBackoffs = !!backoff && session.top != null;
   const topDone = session.top != null;
   const warmups = top && display !== 'off'
-    ? calculateWarmupSets(top.weight, unit, liftLift).fixedSets.map(w => ({ weight: w.weight, reps: w.reps, plates: platesFor(w.weight) }))
+    ? calculateWarmupSets(top.weight, unit, liftLift).fixedSets.map(w => ({ weight: w.weight, reps: w.reps, plates: platesFor(w.weight), percentage: w.percentage }))
     : [];
   const warmupsFinished = session.warmupsSkipped || session.warmupsDone >= warmups.length;
   // The top set is next unless warm-ups are open and under way.
@@ -439,6 +443,7 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
           <WarmupCard
             sets={warmups}
             unit={unit}
+            topSetWeight={top!.weight}
             done={session.warmupsDone}
             open={warmupOpen}
             onToggle={() => setWarmupOpen(o => !o)}

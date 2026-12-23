@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProgramContext } from '../../hooks/useProgramContext';
-import { supabase, type TrainingMaxChange } from '../../lib/supabase';
+import { supabase } from '../../lib/supabase';
+import { useTrainingMaxChanges } from '../../hooks/useTrainingMaxChanges';
+import { changeClosingWave, trainingMaxForWave } from '../../lib/programs/tmTiming';
 import { trainingMaxFor } from '../../lib/programs/maxes';
 import { fixedIncrement } from '../../lib/programs/fiveThreeOne/engine';
 import { availablePlates } from '../../lib/plates';
@@ -29,47 +31,64 @@ const shortDate = (d: Date) => d.toLocaleDateString(undefined, { month: 'short',
 export default function ProgramTab({ lift: requested, openSheet, onSelectLift, onSheetChange, onEditTrainingMax }: ProgramTabProps) {
   const { user, profile } = useAuth();
   const programCtx = useProgramContext();
-  const [history, setHistory] = useState<TrainingMaxChange[]>([]);
+  const changes = useTrainingMaxChanges();
+  const [loggedKey, setLoggedKey] = useState<string | null>(null);
 
   const lifts = (programCtx?.layout.days ?? [])
     .map(d => d.primary)
     .filter((l): l is LiftId => !!l && !!profile && trainingMaxFor(profile, l) > 0);
   const lift = (lifts.includes(requested as LiftId) ? requested : lifts[0]) as LiftId | undefined;
 
+  // Whether this lift's session for the current week is logged.
+  const weekKey = lift && profile ? `${lift}:${profile.current_cycle}:${profile.current_week}` : null;
   useEffect(() => {
-    if (!user || !lift) return;
+    if (!user || !profile || !lift) return;
     let cancelled = false;
-    supabase
-      .from('training_max_changes')
-      .select('*')
+    let query = supabase
+      .from('workout_sessions')
+      .select('id')
       .eq('user_id', user.id)
-      .eq('lift', lift)
-      .order('created_at', { ascending: true })
-      .then(({ data }) => { if (!cancelled) setHistory((data ?? []) as TrainingMaxChange[]); });
+      // An upper session counts as the overhead press day, as on Home.
+      .in('lift_type', lift === 'ohp' ? ['ohp', 'upper'] : [lift])
+      .eq('cycle', profile.current_cycle)
+      .eq('week', profile.current_week)
+      .eq('is_1rm_test', false);
+    if (profile.program_restarted_at) query = query.gte('completed_at', profile.program_restarted_at);
+    query.then(({ data }) => { if (!cancelled) setLoggedKey(data?.length ? weekKey : null); });
     return () => { cancelled = true; };
-  }, [user, lift, profile?.squat_max, profile?.bench_max, profile?.deadlift_max, profile?.ohp_max]);
+  }, [user, lift, weekKey, profile?.program_restarted_at]);
 
-  if (!profile || !programCtx || !lift) {
+  if (profile && programCtx && lift && !changes) {
+    return <Card className="p-5"><p className="text-sm text-gray-600 dark:text-gray-300" role="status">Loading your program…</p></Card>;
+  }
+
+  if (!profile || !programCtx || !lift || !changes) {
     return <Card className="p-5"><p className="text-sm text-gray-600 dark:text-gray-300">Set a training max to see your program.</p></Card>;
   }
 
   const { program, schedule, currentBlock } = programCtx;
   const unit = (profile.unit_preference || 'lb') as Unit;
   const plates = availablePlates(profile);
-  const tm = trainingMaxFor(profile, lift);
+  const latestTm = trainingMaxFor(profile, lift);
+  const wave = { changes, lift, cycleIndex: currentBlock?.cycleIndex, restartedAt: profile.program_restarted_at };
+  // This wave's max. After its AMRAP the profile already holds the next one.
+  const tm = trainingMaxForWave({ ...wave, currentTm: latestTm });
+  const closing = changeClosingWave(wave);
+  const history = changes.filter(c => c.lift === lift);
   const name = liftNames[lift] ?? lift;
   const isFiveThreeOne = program.id === 'five_three_one';
-  const nextTm = isFiveThreeOne ? tm + fixedIncrement(lift, unit) : null;
+  // Decided once the AMRAP is logged; a projection until then.
+  const nextTm = !isFiveThreeOne ? null : closing ? latestTm : tm + fixedIncrement(lift, unit);
 
-  const rows = currentBlock ? waveRows({ program, weeks: schedule.weeks, current: currentBlock, lift, trainingMax: tm, unit, plates, state: profile.program_state }) : [];
-  const currentPos = rows.findIndex(r => r.state === 'current');
+  const rows = currentBlock ? waveRows({ program, weeks: schedule.weeks, current: currentBlock, lift, trainingMax: tm, unit, plates, state: profile.program_state, currentLogged: loggedKey === weekKey }) : [];
+  const currentPos = rows.findIndex(r => r.thisWeek);
   const summary = tmSummary(history, tm, lift, unit);
-  const bars = tmBars(history, nextTm);
+  const bars = tmBars({ rows: history, current: tm, next: nextTm, closing });
   const maxBar = Math.max(1, ...bars.map(b => b.value));
 
   // Next check: the realization week of this wave, or the next one if it's past.
   const realization = currentBlock
-    ? schedule.weeks.find(w => w.phase === 'realization' && (w.cycleIndex ?? 0) >= (currentBlock.cycleIndex ?? 0) && w.weekIndex >= currentBlock.weekIndex)
+    ? schedule.weeks.find(w => w.phase === 'realization' && (w.cycleIndex ?? 0) >= (currentBlock.cycleIndex ?? 0) + (closing ? 1 : 0) && w.weekIndex >= currentBlock.weekIndex)
     : undefined;
   const preview = isFiveThreeOne && nextTm != null && currentBlock
     ? (['accumulation', 'intensification', 'realization'] as const).map((phase, i) => {
@@ -109,7 +128,7 @@ export default function ProgramTab({ lift: requested, openSheet, onSelectLift, o
                   {r.state === 'done' ? <Check className="h-4 w-4" aria-label="Done" /> : i + 1}
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">{r.label}{r.state === 'current' ? <span className="sr-only"> (this week)</span> : null}</span>
+                  <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">{r.label}{r.thisWeek ? <span className="sr-only"> (this week)</span> : null}</span>
                   <span className="block text-xs text-gray-500 dark:text-gray-400">{r.scheme}</span>
                 </span>
                 <span className="text-right">
@@ -146,10 +165,12 @@ export default function ProgramTab({ lift: requested, openSheet, onSelectLift, o
             <table className="sr-only">
               <caption>{name} training max by wave</caption>
               <thead><tr><th scope="col">When</th><th scope="col">Training max ({unit})</th></tr></thead>
-              <tbody>{bars.map((b, i) => <tr key={i}><td>{b.next ? 'Next wave, if you hit the minimum' : b.label}</td><td>{b.value}</td></tr>)}</tbody>
+              <tbody>{bars.map((b, i) => <tr key={i}><td>{b.next ? (closing ? 'Next wave' : 'Next wave, if you hit the minimum') : b.label}</td><td>{b.value}</td></tr>)}</tbody>
             </table>
             {nextTm != null && (
-              <p className="text-xs text-gray-500 dark:text-gray-400">Each bar is one change. The dashed bar is next wave if you hit 3+ reps on the week 3 AMRAP.</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Each bar is one wave. {closing ? 'The dashed bar is next wave’s training max.' : 'The dashed bar is next wave if you hit 3+ reps on the week 3 AMRAP.'}
+              </p>
             )}
           </>
         ) : (
@@ -169,7 +190,9 @@ export default function ProgramTab({ lift: requested, openSheet, onSelectLift, o
             ))}
           </dl>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Preview assumes the fixed +{fixedIncrement(lift, unit)} {unit}. A bigger AMRAP can raise it further, up to +5%.
+            {closing
+              ? 'Set by this wave’s AMRAP. It starts after the deload week.'
+              : `Preview assumes the fixed +${fixedIncrement(lift, unit)} ${unit}. A bigger AMRAP can raise it further, up to +5%.`}
           </p>
         </Card>
       )}
@@ -177,6 +200,7 @@ export default function ProgramTab({ lift: requested, openSheet, onSelectLift, o
       <AccessibleModal isOpen={!!openSheet} onClose={() => onSheetChange(false)} title={`${name} training max`} sheet>
         <div className="space-y-4">
           <p><span className="text-5xl font-black tabular-nums text-gray-900 dark:text-gray-100">{tm}</span> <span className="text-2xl font-semibold text-gray-400">{unit}</span></p>
+          {tm !== latestTm && <p className="text-sm text-gray-600 dark:text-gray-300">{latestTm} {unit} from next wave.</p>}
           <dl className="rounded-xl bg-gray-50 dark:bg-gray-900/40 p-4 space-y-3 text-sm">
             {summary.startedAt && <SheetRow label="Started at" value={`${summary.startedAt.value} ${unit} · ${summary.startedAt.month}`} />}
             {summary.changeSinceStart && <SheetRow label="Change since start" value={summary.changeSinceStart} />}

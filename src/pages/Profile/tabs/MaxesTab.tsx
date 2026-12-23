@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { supabase } from '../../../lib/supabase';
 import { TRAINING_MAX_FACTOR } from '../../../lib/calculations';
-import { hasTrainingMax, trainingMaxFromOneRepMax } from '../../../lib/programs/maxes';
+import { hasTrainingMax, trainingMaxFor, trainingMaxFromOneRepMax } from '../../../lib/programs/maxes';
 import type { LiftId } from '../../../lib/programs/types';
 import { useFormState } from '../../../hooks/useFormState';
 import Card from '../../../components/ui/Card';
 import SaveFeedback from '../../../components/ui/SaveFeedback';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
+import { recordManualTrainingMax } from '../../../lib/programs/tmChanges';
 
 export default function MaxesTab() {
   const { profile, user, refreshProfile } = useAuth();
@@ -52,9 +53,18 @@ export default function MaxesTab() {
   const save = () => {
     if (!user) return;
     run(async () => {
+      const next = payload();
+      // History first: it reads the old max before the update replaces it.
+      for (const lift of ['squat', 'bench', 'deadlift', 'ohp'] as LiftId[]) {
+        await recordManualTrainingMax({
+          lift,
+          previousTm: profile ? trainingMaxFor(profile, lift) : 0,
+          newTm: Number(next[`${lift}_max`] ?? 0),
+        });
+      }
       const { error } = await supabase
         .from('user_profiles')
-        .update(payload())
+        .update(next)
         .eq('id', user.id);
       if (error) throw error;
       await refreshProfile();

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { getGreeting } from '../../lib/calculations';
-import type { LiftId, Unit } from '../../lib/programs/types';
+import type { Unit } from '../../lib/programs/types';
 import { positionUpdates, indexFromCycleWeek } from '../../lib/programs/position';
-import { trainingMaxFor } from '../../lib/programs/maxes';
+import { trainingMaxesForWave } from '../../lib/programs/tmTiming';
+import { useTrainingMaxChanges } from '../../hooks/useTrainingMaxChanges';
 import { weekRows, nextDayToTrain } from '../../lib/programs/week';
 import { WAVE_ORDER } from '../../lib/programs/fiveThreeOne/engine';
 import { useProgramContext } from '../../hooks/useProgramContext';
@@ -28,7 +29,6 @@ import PageHeader from '../../components/ui/PageHeader';
 import IconButton from '../../components/ui/IconButton';
 
 const EMPTY_WEAK_POINTS: WeakPoints = { squat: [], bench: [], deadlift: [] };
-const LIFTS: LiftId[] = ['squat', 'bench', 'deadlift', 'ohp'];
 
 // Position columns to write for a new week. Only meet-date programs write
 // current_week_index: for others it's ignored, and writing it would make a
@@ -93,13 +93,9 @@ export default function HomePage({ onNavigate }: HomePageProps) {
   const todayDay = layout?.days.find(d => d.dayId === todayDayId) ?? null;
   const { accessories } = useDayAccessories(todayDayId ?? layout?.days[0]?.dayId ?? 'squat');
 
-  const trainingMaxes = useMemo(() => {
-    const out: Partial<Record<LiftId, number>> = {};
-    if (profile) for (const l of LIFTS) out[l] = trainingMaxFor(profile, l);
-    return out;
-  }, [profile]);
+  const tmChanges = useTrainingMaxChanges();
 
-  if (!profile || !programCtx || !layout) return null;
+  if (!profile || !programCtx || !layout || !tmChanges) return null;
 
   const { program, schedule: waveSchedule, currentIndex: currentBlockIndex, currentBlock, viewedBlock } = programCtx;
   const unit = (profile.unit_preference || 'lb') as Unit;
@@ -138,13 +134,13 @@ export default function HomePage({ onNavigate }: HomePageProps) {
 
   const rows = weekRows({
     layout, program, block: effectiveBlock && effectiveBlock.phase !== 'meet_week' ? effectiveBlock : null,
-    trainingMaxes, unit, plates, state: profile.program_state, done, isCurrentWeek: !isViewing,
+    trainingMaxes: trainingMaxesForWave(profile, tmChanges, effectiveBlock?.cycleIndex), unit, plates, state: profile.program_state, done, isCurrentWeek: !isViewing,
   });
   const allDone = rows.every(r => r.state === 'done');
 
   const plan = todayDay && currentBlock && !isViewing
     ? buildTodayPlan({
-        program, day: todayDay, block: currentBlock, trainingMaxes, unit, state: profile.program_state, plates,
+        program, day: todayDay, block: currentBlock, trainingMaxes: trainingMaxesForWave(profile, tmChanges, currentBlock.cycleIndex), unit, state: profile.program_state, plates,
         // Today's session follows the lifter's choice when they overrode the suggestion.
         readiness: effectiveState(readiness), time: readLastTime(profile),
         accessories: accessories.map(a => ({ name: a.name, sets: a.sets, reps: a.reps })),

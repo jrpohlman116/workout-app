@@ -44,3 +44,26 @@ export async function recordTrainingMaxChange(args: Parameters<typeof tmChangeAr
   if (error) throw error;
   return data as TrainingMaxChange;
 }
+
+/**
+ * Records a training max set by hand (or a first one), so the history doesn't
+ * fall behind the profile. Call it before writing the profile: the database
+ * reads the old max from there. A failure is logged, not thrown, so it never
+ * blocks saving the max itself.
+ */
+export async function recordManualTrainingMax(args: { lift: LiftId; previousTm: number; newTm: number }): Promise<void> {
+  const { lift, previousTm, newTm } = args;
+  if (!(newTm > 0) || newTm === previousTm) return;
+  const first = !(previousTm > 0);
+  try {
+    const { error } = await supabase.rpc('apply_training_max_change', {
+      p_lift: lift,
+      p_new_tm: newTm,
+      p_reason: first ? 'start' : 'manual',
+      p_explanation: first ? 'Starting training max.' : 'Edited by hand.',
+    });
+    if (error) throw error;
+  } catch (error) {
+    console.warn('Failed to record the training max change:', error);
+  }
+}

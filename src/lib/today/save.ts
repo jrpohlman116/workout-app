@@ -1,9 +1,10 @@
 import { calculateOneRepMax } from '../calculations';
-import { supabase, type UserProfile } from '../supabase';
+import { supabase, type TrainingMaxChange, type UserProfile } from '../supabase';
 import { backoffStateFromHistory, withBackoffState } from '../programs/backoffs';
 import { loadWaveHistory } from '../programs/history';
 import { sessionProgramFields } from '../programs/session';
 import { recordTrainingMaxChange } from '../programs/tmChanges';
+import { changeClosingWave } from '../programs/tmTiming';
 import type { LiftId, ProgramDefinition, TmUpdate, Unit, WeekBlock } from '../programs/types';
 import type { ReadinessState } from '../readiness/types';
 import type { TodayPlan } from './plan';
@@ -80,7 +81,10 @@ export async function saveTodaySession(args: {
   program: ProgramDefinition;
   lift: LiftId;
   block: WeekBlock;
+  /** The training max this wave runs on. */
   trainingMax: number;
+  /** Training max history, so a wave's AMRAP only counts once. */
+  tmChanges?: TrainingMaxChange[];
   unit: Unit;
   top: { weight: number; reps: number } | null;
 }): Promise<SaveResult> {
@@ -105,7 +109,8 @@ export async function saveTodaySession(args: {
       if (stateError) console.warn('Failed to save back-off state:', stateError);
     }
 
-    const update = top ? program.updateTrainingMax({ lift, currentTm: args.trainingMax, block, topSet: top, history, unit }) : null;
+    const closed = changeClosingWave({ changes: args.tmChanges ?? [], lift, cycleIndex: block.cycleIndex, restartedAt: profile.program_restarted_at });
+    const update = top && !closed ? program.updateTrainingMax({ lift, currentTm: args.trainingMax, block, topSet: top, history, unit }) : null;
     if (update && program.id === 'five_three_one' && top) {
       try {
         await recordTrainingMaxChange({ lift, update, topSet: top, cycleIndex: block.cycleIndex });

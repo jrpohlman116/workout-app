@@ -1,6 +1,7 @@
 import { fixedIncrement } from '../programs/fiveThreeOne/engine';
 import type { LiftId, ProgramDefinition, ProgramState, Unit, WeekBlock } from '../programs/types';
 import type { TrainingMaxChange } from '../supabase';
+import { closesWave } from '../programs/tmTiming';
 
 // Data for the Progress → Program tab and the training max sheet (proposal
 // #11). Pure: the tab renders these.
@@ -15,6 +16,8 @@ export interface WaveRow {
   /** "Back-offs 160 × 5" */
   backoff: string | null;
   state: 'done' | 'current' | 'upcoming';
+  /** The week the lifter is in, done or not. */
+  thisWeek: boolean;
 }
 
 const pct = (p?: number) => (p == null ? '' : ` @ ${Math.round(p * 1000) / 10}%`);
@@ -29,8 +32,10 @@ export function waveRows(args: {
   unit: Unit;
   plates?: readonly number[];
   state?: ProgramState;
+  /** This lift's session for the current week is logged. */
+  currentLogged?: boolean;
 }): WaveRow[] {
-  const { program, weeks, current, lift, trainingMax, unit, plates, state } = args;
+  const { program, weeks, current, lift, trainingMax, unit, plates, state, currentLogged } = args;
   const wave = weeks.filter(w => w.cycleIndex === current.cycleIndex && w.phase !== 'peaking' && w.phase !== 'meet_week');
   const currentPos = wave.findIndex(w => w.weekIndex === current.weekIndex);
   return wave.map((block, i) => {
@@ -43,7 +48,8 @@ export function waveRows(args: {
       scheme: top ? `${top.isAmrap ? 'AMRAP' : `${top.sets > 1 ? `${top.sets} × ` : ''}${top.reps}`}${pct(top.pct)}` : '',
       top: top ? `${top.weight} × ${top.reps}${top.isAmrap ? '+' : ''}` : '—',
       backoff: back ? `Back-offs ${back.weight} × ${back.reps}` : null,
-      state: currentPos < 0 ? 'upcoming' : i < currentPos ? 'done' : i === currentPos ? 'current' : 'upcoming',
+      state: currentPos < 0 ? 'upcoming' : i < currentPos ? 'done' : i === currentPos ? (currentLogged ? 'done' : 'current') : 'upcoming',
+      thisWeek: i === currentPos,
     };
   });
 }
@@ -80,13 +86,16 @@ export interface TmSummary {
 export function tmSummary(rows: TrainingMaxChange[], current: number, lift: LiftId, unit: Unit): TmSummary {
   const sorted = [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const first = sorted[0];
-  const waves = sorted.filter(r => r.reason !== 'start' && r.reason !== 'manual').length;
+  // The first wave's own max beats the start row, which can predate an edit
+  // that was never recorded.
+  const startValue = sorted.find(closesWave)?.old_tm ?? first?.new_tm;
+  const waves = sorted.filter(closesWave).length;
   const last = [...sorted].reverse().find(r => r.reason !== 'start');
-  const since = first ? Math.round((current - first.new_tm) * 100) / 100 : 0;
+  const since = first ? Math.round((current - Number(startValue)) * 100) / 100 : 0;
   const lastDelta = last && last.old_tm != null ? Math.round((last.new_tm - last.old_tm) * 100) / 100 : 0;
   return {
     current,
-    startedAt: first ? { value: first.new_tm, month: monthOf(first.created_at) } : null,
+    startedAt: first ? { value: Number(startValue), month: monthOf(first.created_at) } : null,
     changeSinceStart: first
       ? `${since > 0 ? '+' : since < 0 ? '−' : ''}${Math.abs(since)} ${unit}${waves ? ` over ${waves} ${waves === 1 ? 'wave' : 'waves'}` : ''}`
       : null,
@@ -97,10 +106,26 @@ export function tmSummary(rows: TrainingMaxChange[], current: number, lift: Lift
   };
 }
 
-/** Bars for the history chart, oldest first, plus the dashed next-wave bar. */
-export function tmBars(rows: TrainingMaxChange[], next: number | null): { label: string; value: number; next?: boolean }[] {
-  const sorted = [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(-5);
-  const bars: { label: string; value: number; next?: boolean }[] = sorted.map(r => ({ label: monthOf(r.created_at), value: r.new_tm }));
+/**
+ * Bars for the history chart, one per wave: what each finished wave ran on,
+ * the current wave, then the dashed next wave.
+ */
+export function tmBars(args: {
+  rows: TrainingMaxChange[];
+  /** The training max the current wave runs on. */
+  current: number;
+  next: number | null;
+  /** The change that closed the current wave, once its AMRAP is logged. */
+  closing?: TrainingMaxChange | null;
+  now?: Date;
+}): { label: string; value: number; next?: boolean }[] {
+  const { rows, current, next, closing, now = new Date() } = args;
+  const past = [...rows]
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .filter(r => closesWave(r) && r.old_tm != null && (!closing || r.created_at < closing.created_at))
+    .slice(-4);
+  const bars: { label: string; value: number; next?: boolean }[] = past.map(r => ({ label: monthOf(r.created_at), value: Number(r.old_tm) }));
+  bars.push({ label: monthOf(closing?.created_at ?? now.toISOString()), value: current });
   if (next != null) bars.push({ label: 'Next', value: next, next: true });
   return bars;
 }

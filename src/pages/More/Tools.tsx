@@ -3,6 +3,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { BAR_WEIGHTS, calculateWarmupSets } from '../../lib/calculations';
 import { availablePlates } from '../../lib/plates';
 import { trainingMaxFor } from '../../lib/programs/maxes';
+import { trainingMaxesForWave } from '../../lib/programs/tmTiming';
+import { useTrainingMaxChanges } from '../../hooks/useTrainingMaxChanges';
+import { useProgramContext } from '../../hooks/useProgramContext';
 import { liftNames } from '../../lib/exercises';
 import { meetAttempts, percentageChart } from '../../lib/tools';
 import { platesPerSide } from '../../lib/today/plan';
@@ -61,7 +64,9 @@ export function PercentageChart() {
   const unit = profile?.unit_preference || 'lb';
   const lifts = LIFTS.filter(l => profile && trainingMaxFor(profile, l) > 0);
   const [lift, setLift] = useState<LiftId>(lifts[0] ?? 'squat');
-  const tm = profile ? trainingMaxFor(profile, lift) : 0;
+  const changes = useTrainingMaxChanges();
+  const cycleIndex = useProgramContext()?.currentBlock?.cycleIndex;
+  const tm = profile ? trainingMaxesForWave(profile, changes ?? [], cycleIndex)[lift] : 0;
   const rows = tm > 0 ? percentageChart(tm, lift, unit, availablePlates(profile)) : [];
 
   return (

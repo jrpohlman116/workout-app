@@ -17,9 +17,9 @@ const change = (over: Partial<TrainingMaxChange>): TrainingMaxChange => ({
 });
 const history = [
   change({}),
-  change({ old_tm: 210, new_tm: 220, reason: 'increase', amrap_weight: 180, amrap_reps: 6, created_at: '2026-09-01T12:00:00Z' }),
-  change({ old_tm: 220, new_tm: 230, reason: 'increase', amrap_weight: 195, amrap_reps: 5, created_at: '2026-10-01T12:00:00Z' }),
-  change({ old_tm: 230, new_tm: 240, reason: 'increase', amrap_weight: 205, amrap_reps: 5, created_at: '2026-11-01T12:00:00Z' }),
+  change({ old_tm: 210, new_tm: 220, reason: 'increase', cycle_index: 0, amrap_weight: 180, amrap_reps: 6, created_at: '2026-09-01T12:00:00Z' }),
+  change({ old_tm: 220, new_tm: 230, reason: 'increase', cycle_index: 1, amrap_weight: 195, amrap_reps: 5, created_at: '2026-10-01T12:00:00Z' }),
+  change({ old_tm: 230, new_tm: 240, reason: 'increase', cycle_index: 2, amrap_weight: 205, amrap_reps: 5, created_at: '2026-11-01T12:00:00Z' }),
 ];
 
 describe('this wave', () => {
@@ -31,6 +31,14 @@ describe('this wave', () => {
       ['Realization', 'AMRAP @ 90%', '215 × 3+', 'Back-offs 180 × 3', 'upcoming'],
       ['Deload', '3 @ 65%', '155 × 3', 'Back-offs 145 × 3', 'upcoming'],
     ]);
+  });
+});
+
+describe('this wave after logging', () => {
+  it('checks off the current week and keeps it marked as this week', () => {
+    const rows = waveRows({ program, weeks, current: weeks[2], lift: 'squat', trainingMax: 240, unit: 'lb', plates: PLATES, currentLogged: true });
+    expect(rows.map(r => r.state)).toEqual(['done', 'done', 'done', 'upcoming']);
+    expect(rows.map(r => r.thisWeek)).toEqual([false, false, true, false]);
   });
 });
 
@@ -50,11 +58,20 @@ describe('training max history', () => {
     expect(changeLabel(change({ old_tm: 240, new_tm: 227.5, reason: 'decrease' }), 'squat', 'lb')).toBe('−12.5 · dropped 5%');
   });
 
-  it('charts the last changes plus a dashed next-wave bar', () => {
-    expect(tmBars(history, 250)).toEqual([
-      { label: 'Aug', value: 210 }, { label: 'Sep', value: 220 }, { label: 'Oct', value: 230 }, { label: 'Nov', value: 240 },
+  it('charts one bar per wave plus a dashed next-wave bar', () => {
+    expect(tmBars({ rows: history, current: 240, next: 250, now: new Date('2026-11-15T12:00:00Z') })).toEqual([
+      { label: 'Sep', value: 210 }, { label: 'Oct', value: 220 }, { label: 'Nov', value: 230 }, { label: 'Nov', value: 240 },
       { label: 'Next', value: 250, next: true },
     ]);
+  });
+
+  it('counts the bump once after the AMRAP, ignoring a stale start row', () => {
+    const start = change({ new_tm: 250, created_at: '2026-11-27T22:00:00Z' });
+    const amrap = change({ old_tm: 240, new_tm: 250, reason: 'increase', cycle_index: 0, created_at: '2026-12-22T14:00:00Z' });
+    expect(tmBars({ rows: [start, amrap], current: 240, next: 250, closing: amrap })).toEqual([
+      { label: 'Dec', value: 240 }, { label: 'Next', value: 250, next: true },
+    ]);
+    expect(tmSummary([start, amrap], 240, 'squat', 'lb').startedAt).toEqual({ value: 240, month: 'Nov' });
   });
 });
 

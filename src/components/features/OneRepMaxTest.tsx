@@ -8,6 +8,7 @@ import Button from '../ui/Button';
 import IconButton from '../ui/IconButton';
 import Input from '../ui/Input';
 import Tile from '../ui/Tile';
+import { recordManualTrainingMax } from '../../lib/programs/tmChanges';
 
 interface OneRepMaxTestProps {
   onClose: () => void;
@@ -98,6 +99,7 @@ export default function OneRepMaxTest({ onClose, onComplete }: OneRepMaxTestProp
       // recalculate the training max (tested × 0.90), rounded to nearest plate increment.
       if (attemptResult === 'success' && planned > currentMax) {
         const newTM = Math.round((planned * 0.9) / roundTo) * roundTo;
+        await recordManualTrainingMax({ lift: selectedLift, previousTm: profile[`${selectedLift}_max`] ?? 0, newTm: newTM });
         await supabase
           .from('user_profiles')
           .update({
