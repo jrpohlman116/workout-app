@@ -23,6 +23,8 @@ interface WarmupCardProps {
   onSkip: () => void;
   /** Seconds of warm-up rest left, when it's running. */
   restLeft: number | null;
+  /** Optional heavy walk-out after the last warm-up, when it's turned on. */
+  walkout?: { low: number; high: number; plates: string | null } | null;
 }
 
 /**
@@ -30,12 +32,14 @@ interface WarmupCardProps {
  * change the top set, round to 5 lb on every lift, and are not saved with the
  * session's main sets.
  */
-export default function WarmupCard({ sets, unit, topSetWeight, done, open, onToggle, onLog, onSkip, restLeft }: WarmupCardProps) {
-  const lightest = sets.find(s => s.weight > sets[0]?.weight)?.weight;
-  const heaviest = sets[sets.length - 1]?.weight;
-  const summary = lightest != null && heaviest != null
-    ? `Empty bar, then ${lightest} to ${heaviest} ${unit}.`
-    : 'Empty bar.';
+export default function WarmupCard({ sets, unit, topSetWeight, done, open, onToggle, onLog, onSkip, restLeft, walkout }: WarmupCardProps) {
+  // A percentage of 0 is the empty bar; a lift with a starting weight has none.
+  const fromBar = !sets[0]?.percentage;
+  const loaded = fromBar ? sets.slice(1) : sets;
+  const lightest = loaded[0]?.weight;
+  const heaviest = loaded[loaded.length - 1]?.weight;
+  const range = lightest === heaviest ? `${lightest} ${unit}` : `${lightest} to ${heaviest} ${unit}`;
+  const summary = lightest == null ? 'Empty bar.' : fromBar ? `Empty bar, then ${range}.` : `${range}.`;
 
   return (
     <Card className="p-5 space-y-3">
@@ -84,6 +88,14 @@ export default function WarmupCard({ sets, unit, topSetWeight, done, open, onTog
               </li>
             ))}
           </ol>
+          {walkout && (
+            <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-3 space-y-1">
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Heavy walk-out (optional): {walkout.low} to {walkout.high} {unit}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {walkout.plates ? `${walkout.low} ${unit} is ${walkout.plates}. ` : ''}Set the safeties, unrack and hold for 5–10 seconds, with no rep. Rest 3–5 minutes before your top set. On bench, use a spotter.
+              </p>
+            </div>
+          )}
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Percentages are of today’s {topSetWeight} {unit} top set, not your training max. Warm-ups round to {unit === 'kg' ? '2.5' : '5'} to keep plate changes simple. Logging them is optional and never changes your top set.
           </p>

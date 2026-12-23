@@ -42,7 +42,7 @@ describe('handoff fixture', () => {
 
   it('bench warm-ups before 125 round to 5 lb', () => {
     const sets = calculateWarmupSets(125, 'lb', 'bench').fixedSets.map(s => `${s.weight}x${s.reps}`);
-    expect(sets).toEqual(['45x10', '50x5', '75x3', '95x2', '105x1']);
+    expect(sets).toEqual(['45x10', '70x5', '90x3', '105x1', '115x1']);
   });
 
   it('deadlift TM 255, weeks 1 and 2', () => {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { calculateOneRepMax, calculateWilksScore, getWilksLevel, calculatePlateBreakdown, DEFAULT_PLATES_LB, DEFAULT_PLATES_KG } from '../../lib/calculations';
+import { barWeightFor } from '../../lib/warmupSettings';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import Card from '../../components/ui/Card';
@@ -177,7 +178,7 @@ export function WilksCalculator() {
 export function PlateCalculator() {
   const { profile } = useAuth();
   const [targetWeight, setTargetWeight] = useState('');
-  const [barWeight, setBarWeight] = useState('45');
+  const [barWeight, setBarWeight] = useState(() => String(barWeightFor(profile, profile?.unit_preference || 'lb')));
   const [plateUnit, setPlateUnit] = useState(profile?.unit_preference || 'lb');
   const [calculatedPlates, setCalculatedPlates] = useState<{ weight: number; count: number }[] | null>(null);
 
@@ -197,8 +198,8 @@ export function PlateCalculator() {
   }, [profile]);
 
   useEffect(() => {
-    setBarWeight(plateUnit === 'lb' ? '45' : '20');
-  }, [plateUnit]);
+    setBarWeight(String(barWeightFor(profile, plateUnit)));
+  }, [plateUnit, profile]);
 
   const togglePlate = (plate: number, unit: 'lb' | 'kg') => {
     if (unit === 'lb') {
@@ -312,7 +313,7 @@ export function PlateCalculator() {
             placeholder={plateUnit === 'lb' ? 'e.g. 45' : 'e.g. 20'}
             min="0"
             step="0.5"
-            hint="Standard bar is 45 lb / 20 kg"
+            hint="Your bar is set in More → Equipment"
           />
         </div>
 

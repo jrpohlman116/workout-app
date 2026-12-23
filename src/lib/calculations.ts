@@ -252,73 +252,85 @@ const WORKING_SET_PCT: Record<WarmupFeel, Record<WarmupFeel, number>> = {
 
 
 
-// Per-lift warm-up ramps: percentage of the top set and reps at each step,
-// after the empty bar. Squat gets the most graduated ramp (it responds well
-// to volume at moderate loads), bench a shorter one (less neural/joint
-// overhead), deadlift the shortest with the biggest relative jumps (its
-// warm-up is mostly setup/positional rehearsal, not muscle priming) —
-// per general powerlifting warm-up guidance rather than a fixed percentage
-// or plate-jump formula applied uniformly across lifts.
-const BAR_REPS: Record<'squat' | 'bench' | 'deadlift', number> = {
-  squat: 8,
-  bench: 10,
-  deadlift: 5,
-};
+// Warm-up ramps: percentage of the top set and reps, after the empty bar.
+// Every lift shares them; a set that adds too little is dropped, so light
+// lifts end up with fewer sets than heavy ones.
+export type WarmupPreset = 'quick' | 'standard' | 'thorough';
 
-const WARMUP_RAMPS: Record<'squat' | 'bench' | 'deadlift', { pct: number; reps: number }[]> = {
-  squat: [
+export const WARMUP_RAMPS: Record<WarmupPreset, { pct: number; reps: number }[]> = {
+  quick: [
+    { pct: 0.55, reps: 5 },
+    { pct: 0.85, reps: 1 },
+  ],
+  standard: [
     { pct: 0.40, reps: 5 },
-    { pct: 0.50, reps: 5 },
-    { pct: 0.60, reps: 3 },
+    { pct: 0.55, reps: 5 },
     { pct: 0.70, reps: 3 },
-    { pct: 0.80, reps: 2 },
-  ],
-  bench: [
-    { pct: 0.40, reps: 5 },
-    { pct: 0.60, reps: 3 },
-    { pct: 0.75, reps: 2 },
     { pct: 0.85, reps: 1 },
+    { pct: 0.92, reps: 1 },
   ],
-  deadlift: [
+  thorough: [
     { pct: 0.30, reps: 5 },
-    { pct: 0.50, reps: 3 },
-    { pct: 0.70, reps: 2 },
+    { pct: 0.40, reps: 5 },
+    { pct: 0.55, reps: 5 },
+    { pct: 0.70, reps: 3 },
     { pct: 0.85, reps: 1 },
+    { pct: 0.92, reps: 1 },
+    { pct: 0.95, reps: 1 },
   ],
 };
 
-function getWarmupRampKey(liftType: string): 'squat' | 'bench' | 'deadlift' {
-  if (liftType === 'deadlift') return 'deadlift';
-  if (liftType === 'bench' || liftType === 'upper' || liftType === 'ohp') return 'bench';
-  return 'squat';
+const BAR_REPS = 10;
+const START_REPS = 5;
+/** A set must add at least this much over the one before it. */
+const MIN_JUMP: Record<string, number> = { lb: 10, kg: 5 };
+/** The heavy single(s) before the top set stay even when they add less. */
+const LAST_SINGLE_PCT = 0.9;
+/** Deadlifts start at plate height once the top set is heavy enough. */
+const DEADLIFT_START: Record<string, { weight: number; fromTop: number }> = {
+  lb: { weight: 135, fromTop: 185 },
+  kg: { weight: 60, fromTop: 85 },
+};
+
+export interface WarmupOptions {
+  bar?: number;
+  preset?: WarmupPreset;
+  /** Lifter's own starting weight for this lift. */
+  start?: number;
+  /** The flow adds its own feel-based approach single, so stop below 90%. */
+  approachSingle?: boolean;
 }
 
 /**
- * Calculates warm-up set progression leading to a top set, using a ramp
- * shaped for the specific lift (see WARMUP_RAMPS) rather than one formula
- * applied to every lift. Percentages are of the top set itself, so the ramp
- * scales correctly whether the top set is light or heavy — sports-science
- * findings on this are limited, but the available evidence indicates
- * relative (percentage) warm-up structure holds regardless of absolute
- * strength level; what should vary is the lift, not the load.
+ * Warm-up sets leading to a top set. Percentages are of today's top set, not
+ * the training max, so the ramp follows the day's weight.
  */
 export function calculateWarmupSets(
   topSetWeight: number,
   unit: string = 'lb',
-  liftType: string = 'squat'
+  liftType: string = 'squat',
+  options: WarmupOptions = {}
 ): WarmupProgression {
   const roundTo = getRoundingIncrement(unit);
-  const bar = BAR_WEIGHTS[unit] ?? BAR_WEIGHTS.lb;
-  const rampKey = getWarmupRampKey(liftType);
+  const bar = options.bar ?? BAR_WEIGHTS[unit] ?? BAR_WEIGHTS.lb;
+  const minJump = MIN_JUMP[unit] ?? MIN_JUMP.lb;
+  const deadliftStart = DEADLIFT_START[unit] ?? DEADLIFT_START.lb;
 
-  const fixedSets: WarmupSet[] = [
-    { weight: bar, reps: BAR_REPS[rampKey], percentage: 0 },
-    ...WARMUP_RAMPS[rampKey].map(({ pct, reps }) => ({
-      weight: Math.round(topSetWeight * pct / roundTo) * roundTo,
-      reps,
-      percentage: Math.round(pct * 100),
-    })),
-  ];
+  const start = options.start
+    ?? (liftType === 'deadlift' && topSetWeight >= deadliftStart.fromTop ? deadliftStart.weight : undefined);
+  // A start at or below the bar, or not under the top set, means start with the bar.
+  const fixedSets: WarmupSet[] = start && start > bar && start < topSetWeight
+    ? [{ weight: start, reps: START_REPS, percentage: Math.round(start / topSetWeight * 100) }]
+    : [{ weight: bar, reps: BAR_REPS, percentage: 0 }];
+
+  for (const { pct, reps } of WARMUP_RAMPS[options.preset ?? 'standard']) {
+    if (options.approachSingle && pct >= LAST_SINGLE_PCT) continue;
+    const weight = Math.round(topSetWeight * pct / roundTo) * roundTo;
+    const added = weight - fixedSets[fixedSets.length - 1].weight;
+    const needed = pct >= LAST_SINGLE_PCT ? roundTo : minJump;
+    if (added < needed || weight >= topSetWeight) continue;
+    fixedSets.push({ weight, reps, percentage: Math.round(pct * 100) });
+  }
 
   const getApproachWeight = (set4Feel: WarmupFeel): number =>
     Math.round(topSetWeight * APPROACH_PCT[set4Feel] / roundTo) * roundTo;

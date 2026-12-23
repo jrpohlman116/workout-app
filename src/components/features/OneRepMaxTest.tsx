@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { sessionProgramFields } from '../../lib/programs/session';
 import { calculateWarmupSets, WarmupFeel } from '../../lib/calculations';
+import { warmupOptions } from '../../lib/warmupSettings';
 import { Activity } from 'lucide-react';
 import Button from '../ui/Button';
 import IconButton from '../ui/IconButton';
@@ -59,7 +60,9 @@ export default function OneRepMaxTest({ onClose, onComplete }: OneRepMaxTestProp
   const suggestedSecond = Math.round((currentMax * 0.95) / roundTo) * roundTo;
 
   const planned = parseFloat(plannedAttempt) || 0;
-  const warmup = planned > 0 ? calculateWarmupSets(planned, unit, selectedLift ?? 'squat') : null;
+  const warmup = planned > 0 ? calculateWarmupSets(planned, unit, selectedLift ?? 'squat', {
+    ...warmupOptions(profile, unit, selectedLift ?? 'squat'), approachSingle: true,
+  }) : null;
   const approachWeight = warmup && warmupFeel ? warmup.getApproachWeight(warmupFeel) : null;
   const adjustedAttempt = warmup && warmupFeel && approachFeel
     ? warmup.getAdjustedWorkingWeight(warmupFeel, approachFeel)
@@ -245,7 +248,7 @@ export default function OneRepMaxTest({ onClose, onComplete }: OneRepMaxTestProp
 
               {warmup && !warmupFeel && (
                 <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">How did the 82% set feel?</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">How did the {warmup.fixedSets[warmup.fixedSets.length - 1].percentage}% set feel?</p>
                   <div className="flex gap-2">
                     {(['easy', 'good', 'bad'] as WarmupFeel[]).map(feel => (
                       <Button
@@ -265,7 +268,7 @@ export default function OneRepMaxTest({ onClose, onComplete }: OneRepMaxTestProp
               {warmupFeel && approachWeight && (
                 <div className="space-y-4">
                   <div className="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
-                    <p className="text-xs tracking-wide font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Approach Single</p>
+                    <p className="text-xs tracking-wide font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Approach single</p>
                     <p className="text-2xl font-black tabular-nums text-gray-900 dark:text-gray-100">
                       {approachWeight} <span className="text-sm font-medium text-gray-400 dark:text-gray-400">{unit} × 1</span>
                     </p>

@@ -5,6 +5,9 @@ import PlateVisual from './PlateVisual';
 import Button from '../ui/Button';
 
 interface WarmupFlowProps {
+  barWeight?: number;
+  /** Optional heavy walk-out, shown before the working weight. */
+  walkout?: { low: number; high: number } | null;
   warmup: WarmupProgression;
   plannedWeight: number;
   adjustedWeight: number | null;
@@ -41,6 +44,8 @@ export default function WarmupFlow({
   currentTopWeight,
   unit,
   availablePlates,
+  barWeight = BAR_WEIGHTS[unit] ?? BAR_WEIGHTS.lb,
+  walkout,
   warmupChecks,
   set4Feel,
   set5Feel,
@@ -64,7 +69,6 @@ export default function WarmupFlow({
 
   const [step, setStep] = useState(initialStep);
   const [showBadDayOptions, setShowBadDayOptions] = useState(false);
-  const barWeight = BAR_WEIGHTS[unit] ?? BAR_WEIGHTS.lb;
 
   const isFixedStep = step < fixedCount;
   const isApproachStep = step === fixedCount;
@@ -167,7 +171,7 @@ export default function WarmupFlow({
           <>
             <div className="text-center">
               <p className="text-xs tracking-wide font-semibold text-gray-500 dark:text-gray-400 mb-1">
-                Approach Single
+                Approach single
               </p>
               <p className="text-display-lg tabular-nums text-gray-900 dark:text-gray-100">
                 {approachWeight}
@@ -219,7 +223,7 @@ export default function WarmupFlow({
           <>
             <div className="text-center">
               <p className="text-xs tracking-wide font-semibold text-gray-500 dark:text-gray-400 mb-1">
-                {adjustedWeight != null ? 'Your Working Weight' : 'Planned Working Weight'}
+                {adjustedWeight != null ? 'Your working weight' : 'Planned working weight'}
               </p>
               <p className="text-display-lg tabular-nums text-gray-900 dark:text-gray-100">
                 {finalWeight}
@@ -238,6 +242,12 @@ export default function WarmupFlow({
               availablePlates={availablePlates}
               unit={unit}
             />
+
+            {walkout && (
+              <p className="text-sm text-gray-600 dark:text-gray-300 text-center">
+                Optional heavy walk-out first: set the safeties, hold {walkout.low} to {walkout.high} {unit} for 5–10 seconds with no rep, then rest 3–5 minutes. On bench, use a spotter.
+              </p>
+            )}
 
             {/* Rough-day escape hatch: the moment to decide is right here,
                 warmed up and looking at the proposed number. */}

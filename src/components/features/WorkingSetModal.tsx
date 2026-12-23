@@ -20,6 +20,7 @@ interface WorkingSetModalProps {
   isAmap: boolean;
   unit: string;
   availablePlates: number[];
+  barWeight?: number;
   onSave: (reps: string, weight: string, rpe: string, vbt: string) => void;
   onClose: () => void;
 }
@@ -42,6 +43,7 @@ export default function WorkingSetModal({
   isAmap,
   unit,
   availablePlates,
+  barWeight = BAR_WEIGHTS[unit] ?? BAR_WEIGHTS.lb,
   onSave,
   onClose,
 }: WorkingSetModalProps) {
@@ -51,7 +53,6 @@ export default function WorkingSetModal({
   const [vbt, setVbt] = useState(initialVbt);
   const [showMetrics, setShowMetrics] = useState(!!(initialRpe || initialVbt));
   const roundTo = getRoundingIncrement(unit);
-  const barWeight = BAR_WEIGHTS[unit] ?? BAR_WEIGHTS.lb;
 
   const handleVbtChange = (v: string) => {
     if (v === '') { setVbt(''); return; }

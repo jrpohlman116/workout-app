@@ -8,6 +8,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Missing Supabase environment variables');
 }
 
+import type { WarmupSettings } from './warmupSettings';
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
@@ -67,6 +68,9 @@ export interface UserProfile {
   last_time_available?: 30 | 45 | 60 | null;
   warmup_display?: 'collapsed' | 'open' | 'off';
   rest_seconds?: { warmup: number; main: number; accessory: number };
+  bar_weight_lb?: number;
+  bar_weight_kg?: number;
+  warmup_settings?: WarmupSettings;
   created_at: string;
   updated_at: string;
 }

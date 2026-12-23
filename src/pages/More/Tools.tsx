@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { BAR_WEIGHTS, calculateWarmupSets, convertWeightUnit } from '../../lib/calculations';
+import { calculateWarmupSets, convertWeightUnit } from '../../lib/calculations';
 import { availablePlates } from '../../lib/plates';
 import { trainingMaxFor } from '../../lib/programs/maxes';
 import { trainingMaxesForWave } from '../../lib/programs/tmTiming';
@@ -10,6 +10,7 @@ import TmHistoryError from '../../components/features/TmHistoryError';
 import { liftNames } from '../../lib/exercises';
 import { meetAttempts, percentageChart } from '../../lib/tools';
 import { platesPerSide } from '../../lib/today/plan';
+import { barWeightFor, warmupOptions } from '../../lib/warmupSettings';
 import type { LiftId } from '../../lib/programs/types';
 import Card from '../../components/ui/Card';
 import Input from '../../components/ui/Input';
@@ -36,8 +37,8 @@ export function WarmupCalculator() {
   const [lift, setLift] = useState<LiftId>('squat');
   const [weight, setWeight] = useState('');
   const top = parseFloat(weight);
-  const sets = top > 0 ? calculateWarmupSets(top, unit, lift).fixedSets : [];
-  const bar = BAR_WEIGHTS[unit] ?? 45;
+  const sets = top > 0 ? calculateWarmupSets(top, unit, lift, warmupOptions(profile, unit, lift)).fixedSets : [];
+  const bar = barWeightFor(profile, unit);
   const plates = availablePlates(profile);
 
   return (

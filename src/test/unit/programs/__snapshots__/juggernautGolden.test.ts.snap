@@ -7837,19 +7837,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 40,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 60,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 55,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 75,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 70,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 85,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 92.5,
       },
     ],
     "working": [
@@ -7886,19 +7891,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 75,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 110,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 102.5,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 140,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 130,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 157.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 170,
       },
     ],
     "working": [
@@ -7935,19 +7945,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 92.5,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 140,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 127.5,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 175,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 162.5,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 197.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 215,
       },
     ],
     "working": [
@@ -7984,19 +7999,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 125,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 190,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 172.5,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 237.5,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 220,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 267.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 290,
       },
     ],
     "working": [
@@ -8023,29 +8043,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     },
     "fixedSets": [
       {
-        "percentage": 0,
+        "percentage": 60,
         "reps": 5,
-        "weight": 20,
-      },
-      {
-        "percentage": 30,
-        "reps": 5,
-        "weight": 30,
-      },
-      {
-        "percentage": 50,
-        "reps": 3,
-        "weight": 50,
+        "weight": 60,
       },
       {
         "percentage": 70,
-        "reps": 2,
+        "reps": 3,
         "weight": 70,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 85,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 92.5,
       },
     ],
     "working": [
@@ -8072,29 +8087,34 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     },
     "fixedSets": [
       {
-        "percentage": 0,
+        "percentage": 32,
         "reps": 5,
-        "weight": 20,
+        "weight": 60,
       },
       {
-        "percentage": 30,
+        "percentage": 40,
         "reps": 5,
-        "weight": 55,
+        "weight": 75,
       },
       {
-        "percentage": 50,
-        "reps": 3,
-        "weight": 92.5,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 102.5,
       },
       {
         "percentage": 70,
-        "reps": 2,
+        "reps": 3,
         "weight": 130,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 157.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 170,
       },
     ],
     "working": [
@@ -8121,29 +8141,34 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     },
     "fixedSets": [
       {
-        "percentage": 0,
+        "percentage": 26,
         "reps": 5,
-        "weight": 20,
+        "weight": 60,
       },
       {
-        "percentage": 30,
+        "percentage": 40,
         "reps": 5,
-        "weight": 70,
+        "weight": 92.5,
       },
       {
-        "percentage": 50,
-        "reps": 3,
-        "weight": 117.5,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 127.5,
       },
       {
         "percentage": 70,
-        "reps": 2,
+        "reps": 3,
         "weight": 162.5,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 197.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 215,
       },
     ],
     "working": [
@@ -8170,29 +8195,34 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     },
     "fixedSets": [
       {
-        "percentage": 0,
+        "percentage": 19,
         "reps": 5,
-        "weight": 20,
+        "weight": 60,
       },
       {
-        "percentage": 30,
+        "percentage": 40,
         "reps": 5,
-        "weight": 95,
+        "weight": 125,
       },
       {
-        "percentage": 50,
-        "reps": 3,
-        "weight": 157.5,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 172.5,
       },
       {
         "percentage": 70,
-        "reps": 2,
+        "reps": 3,
         "weight": 220,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 267.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 290,
       },
     ],
     "working": [
@@ -8229,19 +8259,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 40,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 60,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 55,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 75,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 70,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 85,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 92.5,
       },
     ],
     "working": [
@@ -8278,19 +8313,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 75,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 110,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 102.5,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 140,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 130,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 157.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 170,
       },
     ],
     "working": [
@@ -8327,19 +8367,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 92.5,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 140,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 127.5,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 175,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 162.5,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 197.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 215,
       },
     ],
     "working": [
@@ -8376,19 +8421,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 125,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 190,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 172.5,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 237.5,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 220,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 267.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 290,
       },
     ],
     "working": [
@@ -8416,7 +8466,7 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     "fixedSets": [
       {
         "percentage": 0,
-        "reps": 8,
+        "reps": 10,
         "weight": 20,
       },
       {
@@ -8425,14 +8475,9 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 40,
       },
       {
-        "percentage": 50,
+        "percentage": 55,
         "reps": 5,
-        "weight": 50,
-      },
-      {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 60,
+        "weight": 55,
       },
       {
         "percentage": 70,
@@ -8440,9 +8485,14 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 70,
       },
       {
-        "percentage": 80,
-        "reps": 2,
-        "weight": 80,
+        "percentage": 85,
+        "reps": 1,
+        "weight": 85,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 92.5,
       },
     ],
     "working": [
@@ -8470,7 +8520,7 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     "fixedSets": [
       {
         "percentage": 0,
-        "reps": 8,
+        "reps": 10,
         "weight": 20,
       },
       {
@@ -8479,14 +8529,9 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 75,
       },
       {
-        "percentage": 50,
+        "percentage": 55,
         "reps": 5,
-        "weight": 92.5,
-      },
-      {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 110,
+        "weight": 102.5,
       },
       {
         "percentage": 70,
@@ -8494,9 +8539,14 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 130,
       },
       {
-        "percentage": 80,
-        "reps": 2,
-        "weight": 147.5,
+        "percentage": 85,
+        "reps": 1,
+        "weight": 157.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 170,
       },
     ],
     "working": [
@@ -8524,7 +8574,7 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     "fixedSets": [
       {
         "percentage": 0,
-        "reps": 8,
+        "reps": 10,
         "weight": 20,
       },
       {
@@ -8533,14 +8583,9 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 92.5,
       },
       {
-        "percentage": 50,
+        "percentage": 55,
         "reps": 5,
-        "weight": 117.5,
-      },
-      {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 140,
+        "weight": 127.5,
       },
       {
         "percentage": 70,
@@ -8548,9 +8593,14 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 162.5,
       },
       {
-        "percentage": 80,
-        "reps": 2,
-        "weight": 185,
+        "percentage": 85,
+        "reps": 1,
+        "weight": 197.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 215,
       },
     ],
     "working": [
@@ -8578,7 +8628,7 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     "fixedSets": [
       {
         "percentage": 0,
-        "reps": 8,
+        "reps": 10,
         "weight": 20,
       },
       {
@@ -8587,14 +8637,9 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 125,
       },
       {
-        "percentage": 50,
+        "percentage": 55,
         "reps": 5,
-        "weight": 157.5,
-      },
-      {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 190,
+        "weight": 172.5,
       },
       {
         "percentage": 70,
@@ -8602,9 +8647,14 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 220,
       },
       {
-        "percentage": 80,
-        "reps": 2,
-        "weight": 252.5,
+        "percentage": 85,
+        "reps": 1,
+        "weight": 267.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 290,
       },
     ],
     "working": [
@@ -8641,19 +8691,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 40,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 60,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 55,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 75,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 70,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 85,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 92.5,
       },
     ],
     "working": [
@@ -8690,19 +8745,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 75,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 110,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 102.5,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 140,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 130,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 157.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 170,
       },
     ],
     "working": [
@@ -8739,19 +8799,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 92.5,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 140,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 127.5,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 175,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 162.5,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 197.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 215,
       },
     ],
     "working": [
@@ -8788,19 +8853,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 125,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 190,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 172.5,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 237.5,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 220,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 267.5,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 290,
       },
     ],
     "working": [
@@ -8832,24 +8902,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 45,
       },
       {
-        "percentage": 40,
+        "percentage": 55,
         "reps": 5,
-        "weight": 40,
+        "weight": 55,
       },
       {
-        "percentage": 60,
+        "percentage": 70,
         "reps": 3,
-        "weight": 60,
-      },
-      {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 75,
+        "weight": 70,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 85,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 90,
       },
     ],
     "working": [
@@ -8886,19 +8956,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 75,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 110,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 100,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 140,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 130,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 155,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 170,
       },
     ],
     "working": [
@@ -8935,19 +9010,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 95,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 140,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 130,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 175,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 165,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 200,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 215,
       },
     ],
     "working": [
@@ -8984,19 +9064,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 125,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 190,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 175,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 235,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 220,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 270,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 290,
       },
     ],
     "working": [
@@ -9024,28 +9109,28 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     "fixedSets": [
       {
         "percentage": 0,
-        "reps": 5,
+        "reps": 10,
         "weight": 45,
       },
       {
-        "percentage": 30,
+        "percentage": 55,
         "reps": 5,
-        "weight": 30,
-      },
-      {
-        "percentage": 50,
-        "reps": 3,
-        "weight": 50,
+        "weight": 55,
       },
       {
         "percentage": 70,
-        "reps": 2,
+        "reps": 3,
         "weight": 70,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 85,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 90,
       },
     ],
     "working": [
@@ -9072,29 +9157,19 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     },
     "fixedSets": [
       {
-        "percentage": 0,
+        "percentage": 73,
         "reps": 5,
-        "weight": 45,
-      },
-      {
-        "percentage": 30,
-        "reps": 5,
-        "weight": 55,
-      },
-      {
-        "percentage": 50,
-        "reps": 3,
-        "weight": 95,
-      },
-      {
-        "percentage": 70,
-        "reps": 2,
-        "weight": 130,
+        "weight": 135,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 155,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 170,
       },
     ],
     "working": [
@@ -9121,29 +9196,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     },
     "fixedSets": [
       {
-        "percentage": 0,
+        "percentage": 58,
         "reps": 5,
-        "weight": 45,
-      },
-      {
-        "percentage": 30,
-        "reps": 5,
-        "weight": 70,
-      },
-      {
-        "percentage": 50,
-        "reps": 3,
-        "weight": 115,
+        "weight": 135,
       },
       {
         "percentage": 70,
-        "reps": 2,
+        "reps": 3,
         "weight": 165,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 200,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 215,
       },
     ],
     "working": [
@@ -9170,29 +9240,29 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     },
     "fixedSets": [
       {
-        "percentage": 0,
+        "percentage": 43,
         "reps": 5,
-        "weight": 45,
+        "weight": 135,
       },
       {
-        "percentage": 30,
+        "percentage": 55,
         "reps": 5,
-        "weight": 95,
-      },
-      {
-        "percentage": 50,
-        "reps": 3,
-        "weight": 160,
+        "weight": 175,
       },
       {
         "percentage": 70,
-        "reps": 2,
+        "reps": 3,
         "weight": 220,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 270,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 290,
       },
     ],
     "working": [
@@ -9224,24 +9294,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 45,
       },
       {
-        "percentage": 40,
+        "percentage": 55,
         "reps": 5,
-        "weight": 40,
+        "weight": 55,
       },
       {
-        "percentage": 60,
+        "percentage": 70,
         "reps": 3,
-        "weight": 60,
-      },
-      {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 75,
+        "weight": 70,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 85,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 90,
       },
     ],
     "working": [
@@ -9278,19 +9348,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 75,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 110,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 100,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 140,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 130,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 155,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 170,
       },
     ],
     "working": [
@@ -9327,19 +9402,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 95,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 140,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 130,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 175,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 165,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 200,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 215,
       },
     ],
     "working": [
@@ -9376,19 +9456,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 125,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 190,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 175,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 235,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 220,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 270,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 290,
       },
     ],
     "working": [
@@ -9416,23 +9501,13 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     "fixedSets": [
       {
         "percentage": 0,
-        "reps": 8,
+        "reps": 10,
         "weight": 45,
       },
       {
-        "percentage": 40,
+        "percentage": 55,
         "reps": 5,
-        "weight": 40,
-      },
-      {
-        "percentage": 50,
-        "reps": 5,
-        "weight": 50,
-      },
-      {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 60,
+        "weight": 55,
       },
       {
         "percentage": 70,
@@ -9440,9 +9515,14 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 70,
       },
       {
-        "percentage": 80,
-        "reps": 2,
-        "weight": 80,
+        "percentage": 85,
+        "reps": 1,
+        "weight": 85,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 90,
       },
     ],
     "working": [
@@ -9470,7 +9550,7 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     "fixedSets": [
       {
         "percentage": 0,
-        "reps": 8,
+        "reps": 10,
         "weight": 45,
       },
       {
@@ -9479,14 +9559,9 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 75,
       },
       {
-        "percentage": 50,
+        "percentage": 55,
         "reps": 5,
-        "weight": 95,
-      },
-      {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 110,
+        "weight": 100,
       },
       {
         "percentage": 70,
@@ -9494,9 +9569,14 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 130,
       },
       {
-        "percentage": 80,
-        "reps": 2,
-        "weight": 150,
+        "percentage": 85,
+        "reps": 1,
+        "weight": 155,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 170,
       },
     ],
     "working": [
@@ -9524,7 +9604,7 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     "fixedSets": [
       {
         "percentage": 0,
-        "reps": 8,
+        "reps": 10,
         "weight": 45,
       },
       {
@@ -9533,14 +9613,9 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 95,
       },
       {
-        "percentage": 50,
+        "percentage": 55,
         "reps": 5,
-        "weight": 115,
-      },
-      {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 140,
+        "weight": 130,
       },
       {
         "percentage": 70,
@@ -9548,9 +9623,14 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 165,
       },
       {
-        "percentage": 80,
-        "reps": 2,
-        "weight": 185,
+        "percentage": 85,
+        "reps": 1,
+        "weight": 200,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 215,
       },
     ],
     "working": [
@@ -9578,7 +9658,7 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
     "fixedSets": [
       {
         "percentage": 0,
-        "reps": 8,
+        "reps": 10,
         "weight": 45,
       },
       {
@@ -9587,14 +9667,9 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 125,
       },
       {
-        "percentage": 50,
+        "percentage": 55,
         "reps": 5,
-        "weight": 160,
-      },
-      {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 190,
+        "weight": 175,
       },
       {
         "percentage": 70,
@@ -9602,9 +9677,14 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 220,
       },
       {
-        "percentage": 80,
-        "reps": 2,
-        "weight": 250,
+        "percentage": 85,
+        "reps": 1,
+        "weight": 270,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 290,
       },
     ],
     "working": [
@@ -9636,24 +9716,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 45,
       },
       {
-        "percentage": 40,
+        "percentage": 55,
         "reps": 5,
-        "weight": 40,
+        "weight": 55,
       },
       {
-        "percentage": 60,
+        "percentage": 70,
         "reps": 3,
-        "weight": 60,
-      },
-      {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 75,
+        "weight": 70,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 85,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 90,
       },
     ],
     "working": [
@@ -9690,19 +9770,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 75,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 110,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 100,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 140,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 130,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 155,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 170,
       },
     ],
     "working": [
@@ -9739,19 +9824,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 95,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 140,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 130,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 175,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 165,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 200,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 215,
       },
     ],
     "working": [
@@ -9788,19 +9878,24 @@ exports[`Juggernaut golden: warm-up ramps > calculateWarmupSets matches for ever
         "weight": 125,
       },
       {
-        "percentage": 60,
-        "reps": 3,
-        "weight": 190,
+        "percentage": 55,
+        "reps": 5,
+        "weight": 175,
       },
       {
-        "percentage": 75,
-        "reps": 2,
-        "weight": 235,
+        "percentage": 70,
+        "reps": 3,
+        "weight": 220,
       },
       {
         "percentage": 85,
         "reps": 1,
         "weight": 270,
+      },
+      {
+        "percentage": 92,
+        "reps": 1,
+        "weight": 290,
       },
     ],
     "working": [

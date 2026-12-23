@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
-import { BAR_WEIGHTS } from '../../lib/calculations';
+import type { WarmupPreset } from '../../lib/calculations';
+import { BAR_OPTIONS, barWeightFor, type WarmupLift, type WarmupSettings } from '../../lib/warmupSettings';
 import { availablePlates, PLATE_OPTIONS } from '../../lib/plates';
 import { loadIncrement } from '../../lib/programs/shared/rounding';
 import { REST_TIMER_DEFAULTS } from '../../lib/constants';
@@ -12,6 +13,7 @@ import { HARD_RUN_AVG_HR, HARD_RUN_MINUTES, HRV_DROP } from '../../lib/readiness
 import { useFormState } from '../../hooks/useFormState';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
+import Input from '../../components/ui/Input';
 import RadioCards from '../../components/ui/RadioCards';
 import SaveFeedback from '../../components/ui/SaveFeedback';
 import MaxesTab from '../Profile/tabs/MaxesTab';
@@ -30,6 +32,100 @@ export function ProgramSettings() {
 }
 
 type WarmupDisplay = 'collapsed' | 'open' | 'off';
+
+const START_LIFTS: { id: WarmupLift; label: string }[] = [
+  { id: 'squat', label: 'Squat' },
+  { id: 'bench', label: 'Bench press' },
+  { id: 'deadlift', label: 'Deadlift' },
+  { id: 'ohp', label: 'Overhead press' },
+];
+
+/** Which warm-up sets you get: preset, where each lift starts, and the walk-out. */
+function WarmupSetSettings() {
+  const { user, profile, refreshProfile } = useAuth();
+  const unit = profile?.unit_preference === 'kg' ? 'kg' : 'lb';
+  const [settings, setSettings] = useState<WarmupSettings>(() => profile?.warmup_settings ?? {});
+  const [starts, setStarts] = useState<Partial<Record<WarmupLift, string>>>(() =>
+    Object.fromEntries(Object.entries(profile?.warmup_settings?.start?.[unit] ?? {}).map(([k, v]) => [k, String(v)])));
+  const { error, saved, run } = useFormState();
+
+  const save = (next: WarmupSettings) => {
+    setSettings(next);
+    if (!user) return;
+    run(async () => {
+      const { error } = await supabase.from('user_profiles')
+        .update({ warmup_settings: next, updated_at: new Date().toISOString() })
+        .eq('id', user.id);
+      if (error) throw error;
+      await refreshProfile();
+    }, "Couldn't save your warm-up settings. Try again.");
+  };
+
+  const saveStart = (lift: WarmupLift) => {
+    const value = parseFloat(starts[lift] ?? '');
+    const mine = { ...settings.start?.[unit] };
+    if (value > 0) mine[lift] = value;
+    else delete mine[lift];
+    if (mine[lift] === settings.start?.[unit]?.[lift]) return;
+    save({ ...settings, start: { ...settings.start, [unit]: mine } });
+  };
+
+  const walkout = !!settings.walkout;
+
+  return (
+    <Card className="p-5 space-y-4">
+      <h2 id="warmup-preset" className="text-h4 text-gray-900 dark:text-gray-100">Warm-up sets</h2>
+      <RadioCards<WarmupPreset>
+        labelId="warmup-preset"
+        value={settings.preset ?? 'standard'}
+        onSelect={preset => save({ ...settings, preset })}
+        options={[
+          { value: 'quick', title: 'Quick', description: 'Empty bar, then 55% and 85% of your top set.' },
+          { value: 'standard', title: 'Standard', description: 'Default. Empty bar, then 40, 55, 70, 85 and 92%.' },
+          { value: 'thorough', title: 'Thorough', description: 'Adds 30% and 95%, for heavy singles or meet prep.' },
+        ]}
+      />
+      <p className="text-xs text-gray-500 dark:text-gray-400">A set that adds less than {unit === 'kg' ? '5 kg' : '10 lb'} is skipped, except the last single.</p>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-semibold text-gray-700 dark:text-gray-300">Starting weight per lift</legend>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          Leave blank for the default: the empty bar, or {unit === 'kg' ? '60 kg on deadlift once your top set is 85 kg' : '135 lb on deadlift once your top set is 185 lb'} or more.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          {START_LIFTS.map(l => (
+            <Input
+              key={l.id}
+              label={`${l.label} (${unit})`}
+              type="number"
+              inputMode="decimal"
+              min="0"
+              value={starts[l.id] ?? ''}
+              onChange={e => setStarts(prev => ({ ...prev, [l.id]: e.target.value }))}
+              onBlur={() => saveStart(l.id)}
+              placeholder="Default"
+            />
+          ))}
+        </div>
+      </fieldset>
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={walkout}
+        onClick={() => save({ ...settings, walkout: !walkout })}
+        className="flex w-full min-h-[44px] items-center justify-between gap-3 rounded-xl bg-gray-50 dark:bg-gray-900/40 p-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      >
+        <span>
+          <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">Heavy walk-out</span>
+          <span className="block text-xs text-gray-500 dark:text-gray-400">Squat and bench: hold 105–110% of your top set for 5–10 seconds, with safeties set.</span>
+        </span>
+        <span className="shrink-0 text-sm font-semibold text-blue-600 dark:text-blue-400" aria-hidden="true">{walkout ? 'On' : 'Off'}</span>
+      </button>
+      <SaveFeedback error={error} saved={saved} savedMessage="Warm-up settings saved." />
+    </Card>
+  );
+}
 
 /** Training preferences (proposal #13): warm-up display, rest timers, sticking points. */
 export function TrainingPreferences({ onEditStickingPoints }: { onEditStickingPoints: () => void }) {
@@ -56,6 +152,8 @@ export function TrainingPreferences({ onEditStickingPoints }: { onEditStickingPo
           ]}
         />
       </Card>
+
+      <WarmupSetSettings />
 
       <Card className="p-5 space-y-3">
         <h2 className="text-h4 text-gray-900 dark:text-gray-100">Rest timers</h2>
@@ -89,6 +187,7 @@ export function EquipmentSettings() {
   const { user, profile, refreshProfile } = useAuth();
   const unit = (profile?.unit_preference === 'kg' ? 'kg' : 'lb') as 'lb' | 'kg';
   const [plates, setPlates] = useState<number[]>(() => availablePlates(profile));
+  const [bar, setBar] = useState(() => barWeightFor(profile, unit));
   const { loading, error, saved, run, markUnsaved } = useFormState();
   const toggle = (p: number) => {
     setPlates(prev => (prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p].sort((a, b) => b - a)));
@@ -96,15 +195,26 @@ export function EquipmentSettings() {
   };
   const save = () => user && run(async () => {
     const { error } = await supabase.from('user_profiles')
-      .update({ [unit === 'kg' ? 'available_plates_kg' : 'available_plates_lb']: plates, updated_at: new Date().toISOString() })
+      .update({
+        [unit === 'kg' ? 'available_plates_kg' : 'available_plates_lb']: plates,
+        [unit === 'kg' ? 'bar_weight_kg' : 'bar_weight_lb']: bar,
+        updated_at: new Date().toISOString() })
       .eq('id', user.id);
     if (error) throw error;
     await refreshProfile();
-  }, "Couldn't save your plates. Try again.");
+  }, "Couldn't save your equipment. Try again.");
 
   return (
     <div className="space-y-4">
       <Card className="p-5 space-y-3">
+        <h2 id="bar-weight" className="text-h4 text-gray-900 dark:text-gray-100">Bar</h2>
+        <RadioCards<number>
+          layout="segmented"
+          labelId="bar-weight"
+          value={bar}
+          onSelect={v => { setBar(v); markUnsaved(); }}
+          options={BAR_OPTIONS[unit].map(v => ({ value: v, title: `${v} ${unit}` }))}
+        />
         <h2 className="text-h4 text-gray-900 dark:text-gray-100">Plates</h2>
         <p className="text-sm text-gray-600 dark:text-gray-300">Pick the plates you have, per side. Loads round to what you can put on the bar.</p>
         <div className="flex flex-wrap gap-2" role="group" aria-label={`Plates in ${unit}`}>
@@ -121,12 +231,11 @@ export function EquipmentSettings() {
           ))}
         </div>
         <dl className="rounded-xl bg-gray-50 dark:bg-gray-900/40 p-3 space-y-1 text-sm">
-          <div className="flex justify-between"><dt className="text-gray-600 dark:text-gray-300">Bar</dt><dd className="font-semibold text-gray-900 dark:text-gray-100">{BAR_WEIGHTS[unit]} {unit}</dd></div>
           <div className="flex justify-between"><dt className="text-gray-600 dark:text-gray-300">Squat and deadlift round to</dt><dd className="font-semibold text-gray-900 dark:text-gray-100">{loadIncrement('squat', unit, plates)} {unit}</dd></div>
           <div className="flex justify-between"><dt className="text-gray-600 dark:text-gray-300">Bench and overhead press round to</dt><dd className="font-semibold text-gray-900 dark:text-gray-100">{loadIncrement('bench', unit, plates)} {unit}</dd></div>
         </dl>
-        <Button fullWidth onClick={save} disabled={loading || plates.length === 0}>{loading ? 'Saving…' : 'Save plates'}</Button>
-        <SaveFeedback error={error} saved={saved} savedMessage="Plates saved." />
+        <Button fullWidth onClick={save} disabled={loading || plates.length === 0}>{loading ? 'Saving…' : 'Save equipment'}</Button>
+        <SaveFeedback error={error} saved={saved} savedMessage="Equipment saved." />
       </Card>
       <p className="px-1 text-xs text-white/80">Units are set with your body stats in More → Account.</p>
     </div>
