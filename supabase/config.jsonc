@@ -467,9 +467,11 @@
     // The Deno major version to use.
     "deno_version": 2,
 
-    // "secrets": {
-    //   "secret_key": "env(SECRET_VALUE)"
-    // },
+    // The local stack only; the hosted project has its own secret. The sync
+    // function refuses to run without one.
+    "secrets": {
+      "CRON_SECRET": "local-only-cron-secret"
+    },
   },
 
   "analytics": {
