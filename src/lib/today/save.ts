@@ -1,9 +1,10 @@
 import { calculateOneRepMax } from '../calculations';
-import { supabase, type UserProfile } from '../supabase';
+import { supabase, type TrainingMaxChange, type UserProfile } from '../supabase';
 import { backoffStateFromHistory, withBackoffState } from '../programs/backoffs';
 import { loadWaveHistory } from '../programs/history';
 import { sessionProgramFields } from '../programs/session';
 import { recordTrainingMaxChange } from '../programs/tmChanges';
+import { changeClosingWave } from '../programs/tmTiming';
 import type { LiftId, ProgramDefinition, TmUpdate, Unit, WeekBlock } from '../programs/types';
 import type { ReadinessState } from '../readiness/types';
 import type { TodayPlan } from './plan';
@@ -70,6 +71,8 @@ export interface SaveResult {
   sessionId: string;
   /** 5/3/1, after the week 3 AMRAP: the update applied (or the one to retry). */
   tmUpdate: (TmUpdate & { previousTm: number; applied: boolean }) | null;
+  /** This wave's AMRAP had already set the training max, so this one didn't. */
+  tmAlreadyCounted?: boolean;
 }
 
 export async function saveTodaySession(args: {
@@ -80,13 +83,17 @@ export async function saveTodaySession(args: {
   program: ProgramDefinition;
   lift: LiftId;
   block: WeekBlock;
+  /** The training max this wave runs on. */
   trainingMax: number;
+  /** Training max history, so a wave's AMRAP only counts once. */
+  tmChanges?: TrainingMaxChange[];
   unit: Unit;
   top: { weight: number; reps: number } | null;
 }): Promise<SaveResult> {
   const { rows, userId, profile, program, lift, block, unit, top } = args;
   let sessionId = args.existingSessionId;
   let tmUpdate: SaveResult['tmUpdate'] = null;
+  let tmAlreadyCounted = false;
 
   if (!sessionId) {
     const { data, error } = await supabase.from('workout_sessions').insert(rows.session).select('id').single();
@@ -105,7 +112,9 @@ export async function saveTodaySession(args: {
       if (stateError) console.warn('Failed to save back-off state:', stateError);
     }
 
-    const update = top ? program.updateTrainingMax({ lift, currentTm: args.trainingMax, block, topSet: top, history, unit }) : null;
+    const closed = changeClosingWave({ changes: args.tmChanges ?? [], lift, cycleIndex: block.cycleIndex, restartedAt: profile.program_restarted_at });
+    tmAlreadyCounted = !!closed && !!top && block.phase === 'realization';
+    const update = top && !closed ? program.updateTrainingMax({ lift, currentTm: args.trainingMax, block, topSet: top, history, unit }) : null;
     if (update && program.id === 'five_three_one' && top) {
       try {
         await recordTrainingMaxChange({ lift, update, topSet: top, cycleIndex: block.cycleIndex });
@@ -124,5 +133,5 @@ export async function saveTodaySession(args: {
     if (error) throw Object.assign(error, { sessionId, tmUpdate });
   }
 
-  return { sessionId: sessionId!, tmUpdate };
+  return { sessionId: sessionId!, tmUpdate, tmAlreadyCounted };
 }

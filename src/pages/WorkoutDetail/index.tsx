@@ -5,7 +5,7 @@ import { toSetsConfig } from '../../lib/programs/prescription';
 import { sessionProgramFields } from '../../lib/programs/session';
 import { trainingMaxFor, hasTrainingMax, type MaxEstimate } from '../../lib/programs/maxes';
 import { backoffStateFromHistory, withBackoffState } from '../../lib/programs/backoffs';
-import { recordTrainingMaxChange } from '../../lib/programs/tmChanges';
+import { recordManualTrainingMax, recordTrainingMaxChange } from '../../lib/programs/tmChanges';
 import OhpMaxPrompt from '../../components/features/OhpMaxPrompt';
 import { useProgramContext } from '../../hooks/useProgramContext';
 import type { LiftId, SessionSummary, TmUpdate, Unit } from '../../lib/programs/types';
@@ -984,6 +984,9 @@ export default function WorkoutDetailPage({ liftType, onBack, onNavigateToProgre
     if (error) {
       setOhpSaveError('Could not save your max. Please try again.');
     } else {
+      await recordManualTrainingMax({
+        userId: user.id, lift: 'ohp', previousTm: profile ? trainingMaxFor(profile, 'ohp') : 0, newTm: estimate.trainingMax,
+      });
       await refreshProfile();
     }
     setOhpSaving(false);
@@ -1007,10 +1010,14 @@ export default function WorkoutDetailPage({ liftType, onBack, onNavigateToProgre
       return;
     }
     const newMax = newTrainingMax;
-    await supabase
+    const { error } = await supabase
       .from('user_profiles')
       .update({ [field]: newMax, updated_at: new Date().toISOString() })
       .eq('id', user.id);
+    if (!error) {
+      const lift = liftType as LiftId;
+      await recordManualTrainingMax({ userId: user.id, lift, previousTm: trainingMaxFor(profile, lift), newTm: newMax });
+    }
     await refreshProfile();
   };
 
