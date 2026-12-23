@@ -54,19 +54,19 @@ export default function MaxesTab() {
     if (!user) return;
     run(async () => {
       const next = payload();
-      // History first: it reads the old max before the update replaces it.
-      for (const lift of ['squat', 'bench', 'deadlift', 'ohp'] as LiftId[]) {
-        await recordManualTrainingMax({
-          lift,
-          previousTm: profile ? trainingMaxFor(profile, lift) : 0,
-          newTm: Number(next[`${lift}_max`] ?? 0),
-        });
-      }
       const { error } = await supabase
         .from('user_profiles')
         .update(next)
         .eq('id', user.id);
       if (error) throw error;
+      for (const lift of ['squat', 'bench', 'deadlift', 'ohp'] as LiftId[]) {
+        await recordManualTrainingMax({
+          userId: user.id,
+          lift,
+          previousTm: profile ? trainingMaxFor(profile, lift) : 0,
+          newTm: Number(next[`${lift}_max`] ?? 0),
+        });
+      }
       await refreshProfile();
     }, 'Failed to save maxes. Please try again.');
   };

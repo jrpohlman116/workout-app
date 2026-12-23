@@ -5,6 +5,7 @@ import type { Unit } from '../../lib/programs/types';
 import { positionUpdates, indexFromCycleWeek } from '../../lib/programs/position';
 import { trainingMaxesForWave } from '../../lib/programs/tmTiming';
 import { useTrainingMaxChanges } from '../../hooks/useTrainingMaxChanges';
+import TmHistoryError from '../../components/features/TmHistoryError';
 import { weekRows, nextDayToTrain } from '../../lib/programs/week';
 import { WAVE_ORDER } from '../../lib/programs/fiveThreeOne/engine';
 import { useProgramContext } from '../../hooks/useProgramContext';
@@ -93,8 +94,9 @@ export default function HomePage({ onNavigate }: HomePageProps) {
   const todayDay = layout?.days.find(d => d.dayId === todayDayId) ?? null;
   const { accessories } = useDayAccessories(todayDayId ?? layout?.days[0]?.dayId ?? 'squat');
 
-  const tmChanges = useTrainingMaxChanges();
+  const { changes: tmChanges, failed: tmFailed, retry: retryTm } = useTrainingMaxChanges();
 
+  if (tmFailed) return <div className="max-w-md mx-auto px-4 py-6"><TmHistoryError onRetry={retryTm} /></div>;
   if (!profile || !programCtx || !layout || !tmChanges) return null;
 
   const { program, schedule: waveSchedule, currentIndex: currentBlockIndex, currentBlock, viewedBlock } = programCtx;

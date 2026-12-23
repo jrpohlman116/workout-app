@@ -34,6 +34,7 @@ describe('training max change on save', () => {
     const closed = { lift: 'squat', cycle_index: 0, reason: 'increase', old_tm: 240, new_tm: 250, created_at: '2026-12-22T14:00:00Z' } as TrainingMaxChange;
     const result = await save([closed]);
     expect(result.tmUpdate).toBeNull();
+    expect(result.tmAlreadyCounted).toBe(true);
     expect(rpc).not.toHaveBeenCalled();
   });
 });

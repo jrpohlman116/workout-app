@@ -7,6 +7,7 @@ import { useDayAccessories } from '../../hooks/useDayAccessories';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { trainingMaxesForWave } from '../../lib/programs/tmTiming';
 import { useTrainingMaxChanges } from '../../hooks/useTrainingMaxChanges';
+import TmHistoryError from '../../components/features/TmHistoryError';
 import { loadIncrement } from '../../lib/programs/shared/rounding';
 import { WAVE_ORDER } from '../../lib/programs/fiveThreeOne/engine';
 import { EMPTY_BACKOFF_STATE, nextBackoffState, type BackoffLiftState } from '../../lib/programs/backoffs';
@@ -114,7 +115,7 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
     setConfirmCancel(false);
     onDone();
   };
-  const tmChanges = useTrainingMaxChanges();
+  const { changes: tmChanges, failed: tmFailed, retry: retryTm } = useTrainingMaxChanges();
   // Each wave runs on its own max, even after its AMRAP has set the next one.
   const trainingMaxes = useMemo(
     () => (profile && tmChanges ? trainingMaxesForWave(profile, tmChanges, block?.cycleIndex) : null),
@@ -155,6 +156,10 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
       })));
     } catch { /* storage unavailable */ }
   }, [session, draftKey, profile, plan, inSession, lift, saved]);
+
+  if (tmFailed) {
+    return <div className="max-w-md mx-auto px-4 py-6"><TmHistoryError onRetry={retryTm} /></div>;
+  }
 
   if (!profile || !programCtx || !block || !day || !plan || !plan.lift) {
     return <div className="max-w-md mx-auto px-4 py-6 text-white" role="status">Loading today's session…</div>;
@@ -358,7 +363,8 @@ export default function TodayFlow({ lift, onOpenProgress, onDone }: { lift: stri
         backoffNext={backoffNextFor()}
         topNext={nextTop && nextTop.pct != null ? {
           title: `Top set: ${Math.round(nextTop.pct * 1000) / 10}% of ${tm} ${unit}`,
-          detail: startsNext ? 'Your new training max is in.' : saved.tmUpdate?.applied ? 'Your new training max starts next wave.' : 'Training max only changes after the week 3 AMRAP.',
+          detail: startsNext ? 'Your new training max is in.' : saved.tmUpdate?.applied ? 'Your new training max starts next wave.'
+            : saved.tmAlreadyCounted ? 'This wave’s AMRAP already set your training max.' : 'Training max only changes after the week 3 AMRAP.',
         } : null}
         tmUpdate={saved.tmUpdate}
         nextWave={waveStart ? { top: fmt(waveStart.find(g => g.kind === 'top')), backoff: fmt(waveStart.find(g => g.kind === 'backoff')) } : null}

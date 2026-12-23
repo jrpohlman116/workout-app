@@ -71,6 +71,8 @@ export interface SaveResult {
   sessionId: string;
   /** 5/3/1, after the week 3 AMRAP: the update applied (or the one to retry). */
   tmUpdate: (TmUpdate & { previousTm: number; applied: boolean }) | null;
+  /** This wave's AMRAP had already set the training max, so this one didn't. */
+  tmAlreadyCounted?: boolean;
 }
 
 export async function saveTodaySession(args: {
@@ -91,6 +93,7 @@ export async function saveTodaySession(args: {
   const { rows, userId, profile, program, lift, block, unit, top } = args;
   let sessionId = args.existingSessionId;
   let tmUpdate: SaveResult['tmUpdate'] = null;
+  let tmAlreadyCounted = false;
 
   if (!sessionId) {
     const { data, error } = await supabase.from('workout_sessions').insert(rows.session).select('id').single();
@@ -110,6 +113,7 @@ export async function saveTodaySession(args: {
     }
 
     const closed = changeClosingWave({ changes: args.tmChanges ?? [], lift, cycleIndex: block.cycleIndex, restartedAt: profile.program_restarted_at });
+    tmAlreadyCounted = !!closed && !!top && block.phase === 'realization';
     const update = top && !closed ? program.updateTrainingMax({ lift, currentTm: args.trainingMax, block, topSet: top, history, unit }) : null;
     if (update && program.id === 'five_three_one' && top) {
       try {
@@ -129,5 +133,5 @@ export async function saveTodaySession(args: {
     if (error) throw Object.assign(error, { sessionId, tmUpdate });
   }
 
-  return { sessionId: sessionId!, tmUpdate };
+  return { sessionId: sessionId!, tmUpdate, tmAlreadyCounted };
 }

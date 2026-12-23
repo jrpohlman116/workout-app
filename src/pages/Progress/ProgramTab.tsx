@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useProgramContext } from '../../hooks/useProgramContext';
 import { supabase } from '../../lib/supabase';
 import { useTrainingMaxChanges } from '../../hooks/useTrainingMaxChanges';
+import TmHistoryError from '../../components/features/TmHistoryError';
 import { changeClosingWave, trainingMaxForWave } from '../../lib/programs/tmTiming';
 import { trainingMaxFor } from '../../lib/programs/maxes';
 import { fixedIncrement } from '../../lib/programs/fiveThreeOne/engine';
@@ -31,7 +32,7 @@ const shortDate = (d: Date) => d.toLocaleDateString(undefined, { month: 'short',
 export default function ProgramTab({ lift: requested, openSheet, onSelectLift, onSheetChange, onEditTrainingMax }: ProgramTabProps) {
   const { user, profile } = useAuth();
   const programCtx = useProgramContext();
-  const changes = useTrainingMaxChanges();
+  const { changes, failed, retry } = useTrainingMaxChanges();
   const [loggedKey, setLoggedKey] = useState<string | null>(null);
 
   const lifts = (programCtx?.layout.days ?? [])
@@ -58,6 +59,8 @@ export default function ProgramTab({ lift: requested, openSheet, onSelectLift, o
     return () => { cancelled = true; };
   }, [user, lift, weekKey, profile?.program_restarted_at]);
 
+  if (failed) return <TmHistoryError onRetry={retry} />;
+
   if (profile && programCtx && lift && !changes) {
     return <Card className="p-5"><p className="text-sm text-gray-600 dark:text-gray-300" role="status">Loading your program…</p></Card>;
   }
@@ -79,11 +82,13 @@ export default function ProgramTab({ lift: requested, openSheet, onSelectLift, o
   const isFiveThreeOne = program.id === 'five_three_one';
   // Decided once the AMRAP is logged; a projection until then.
   const nextTm = !isFiveThreeOne ? null : closing ? latestTm : tm + fixedIncrement(lift, unit);
+  // A hand edit after the AMRAP applies at once, so this wave already runs on it.
+  const editedSince = !!closing && Number(closing.new_tm) !== latestTm;
 
   const rows = currentBlock ? waveRows({ program, weeks: schedule.weeks, current: currentBlock, lift, trainingMax: tm, unit, plates, state: profile.program_state, currentLogged: loggedKey === weekKey }) : [];
   const currentPos = rows.findIndex(r => r.thisWeek);
-  const summary = tmSummary(history, tm, lift, unit);
-  const bars = tmBars({ rows: history, current: tm, next: nextTm, closing });
+  const summary = tmSummary(history, tm, lift, unit, profile.program_restarted_at);
+  const bars = tmBars({ rows: history, current: tm, next: nextTm, closing, restartedAt: profile.program_restarted_at });
   const maxBar = Math.max(1, ...bars.map(b => b.value));
 
   // Next check: the realization week of this wave, or the next one if it's past.
@@ -169,7 +174,7 @@ export default function ProgramTab({ lift: requested, openSheet, onSelectLift, o
             </table>
             {nextTm != null && (
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Each bar is one wave. {closing ? 'The dashed bar is next wave’s training max.' : 'The dashed bar is next wave if you hit 3+ reps on the week 3 AMRAP.'}
+                Each bar is a wave or an earlier edit. {closing ? 'The dashed bar is next wave’s training max.' : 'The dashed bar is next wave if you hit 3+ reps on the week 3 AMRAP.'}
               </p>
             )}
           </>
@@ -190,7 +195,9 @@ export default function ProgramTab({ lift: requested, openSheet, onSelectLift, o
             ))}
           </dl>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            {closing
+            {editedSince
+              ? 'You edited your max after this wave’s AMRAP, so it applies now.'
+              : closing
               ? 'Set by this wave’s AMRAP. It starts after the deload week.'
               : `Preview assumes the fixed +${fixedIncrement(lift, unit)} ${unit}. A bigger AMRAP can raise it further, up to +5%.`}
           </p>

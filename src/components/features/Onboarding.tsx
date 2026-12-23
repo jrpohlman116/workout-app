@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
+import { recordManualTrainingMax } from '../../lib/programs/tmChanges';
 import { sessionProgramFields } from '../../lib/programs/session';
 import { useAuth } from '../../contexts/AuthContext';
 import { BAR_WEIGHTS, calculateOneRepMax } from '../../lib/calculations';
@@ -118,6 +119,9 @@ export default function Onboarding() {
       const { data: profile, error: profileError } = await supabase
         .from('user_profiles').update(payload).eq('id', user.id).select().single();
       if (profileError) throw profileError;
+      for (const lift of ['squat', 'bench', 'deadlift', 'ohp'] as const) {
+        await recordManualTrainingMax({ userId: user.id, lift, previousTm: 0, newTm: Number(payload[`${lift}_max`] ?? 0) });
+      }
 
       // Each entered 1RM is logged as a 1-rep session at that weight.
       const inserts = (['squat', 'bench', 'deadlift'] as const)

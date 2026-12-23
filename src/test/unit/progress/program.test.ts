@@ -75,6 +75,31 @@ describe('training max history', () => {
   });
 });
 
+describe('hand edits and repeats', () => {
+  const start = change({ new_tm: 200, created_at: '2026-09-01T12:00:00Z' });
+  const edit = (old_tm: number, new_tm: number, month: string) => change({ old_tm, new_tm, reason: 'manual', created_at: `2026-${month}-01T12:00:00Z` });
+
+  it('keeps earlier edits as bars when no AMRAP has ever counted (Juggernaut)', () => {
+    const rows = [start, edit(200, 220, '10'), edit(220, 240, '11')];
+    expect(tmBars({ rows, current: 240, next: null, now: new Date('2026-12-15T12:00:00Z') }).map(b => [b.label, b.value]))
+      .toEqual([['Sep', 200], ['Oct', 220], ['Dec', 240]]);
+  });
+
+  it('starts from the start row when recorded edits lead on from it', () => {
+    const amrap = change({ old_tm: 240, new_tm: 250, reason: 'increase', cycle_index: 0, created_at: '2026-12-01T12:00:00Z' });
+    const rows = [start, edit(200, 240, '10'), amrap];
+    expect(tmSummary(rows, 250, 'squat', 'lb').startedAt).toEqual({ value: 200, month: 'Sep' });
+    expect(tmBars({ rows, current: 250, next: null }).map(b => b.value)).toEqual([200, 240, 250]);
+  });
+
+  it('counts a wave recorded twice once, but not waves either side of a restart', () => {
+    const first = change({ old_tm: 240, new_tm: 250, reason: 'increase', cycle_index: 0, created_at: '2026-11-01T12:00:00Z' });
+    const again = change({ old_tm: 250, new_tm: 250, reason: 'hold', cycle_index: 0, created_at: '2026-11-03T12:00:00Z' });
+    expect(tmSummary([first, again], 250, 'squat', 'lb').changeSinceStart).toContain('over 1 wave');
+    expect(tmSummary([first, again], 250, 'squat', 'lb', '2026-11-02T00:00:00Z').changeSinceStart).toContain('over 2 waves');
+  });
+});
+
 describe('progress routes', () => {
   it('carries the lift and the training max sheet', () => {
     expect(parseRoute('/progress/program', '?lift=bench&sheet=tm')).toEqual({ tab: 'progress', sub: 'program', lift: 'bench', sheet: 'tm' });
