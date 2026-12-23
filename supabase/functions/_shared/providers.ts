@@ -3,6 +3,7 @@
 // Endpoints follow Oura API v2 and Strava API v3; check them against the
 // providers' current docs when registering the apps.
 import { env } from './common.ts';
+import { ouraNights, ouraSleepRange, runsSince } from './windows.ts';
 
 export type Provider = 'oura' | 'strava';
 
@@ -44,10 +45,6 @@ async function getJson(url: string, token: string) {
   return res.json();
 }
 
-const isoDaysBefore = (date: string, days: number) =>
-  new Date(Date.parse(`${date}T00:00:00Z`) - days * 86400000).toISOString().slice(0, 10);
-const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
-
 const oura: ProviderApi = {
   authorizeUrl: (state, redirectUri) =>
     `https://cloud.ouraring.com/oauth/authorize?${new URLSearchParams({
@@ -70,19 +67,10 @@ const oura: ProviderApi = {
       expires_at: new Date(Date.now() + (t.expires_in ?? 0) * 1000).toISOString() };
   },
   async fetchDay(token, date) {
-    // Today's main sleep, plus the 7 days before it for the baseline.
     const { data } = await getJson(
-      `https://api.ouraring.com/v2/usercollection/sleep?start_date=${isoDaysBefore(date, 7)}&end_date=${date}`, token,
+      `https://api.ouraring.com/v2/usercollection/sleep?${new URLSearchParams(ouraSleepRange(date))}`, token,
     );
-    const nights = (data ?? []).filter((s: { type?: string }) => s.type === 'long_sleep');
-    const today = nights.find((s: { day: string }) => s.day === date);
-    const before = nights.filter((s: { day: string }) => s.day < date);
-    return {
-      hrv_ms: today?.average_hrv ?? null,
-      hrv_baseline_ms: mean(before.map((s: { average_hrv?: number }) => s.average_hrv).filter(Boolean)),
-      sleep_minutes: today?.total_sleep_duration != null ? today.total_sleep_duration / 60 : null,
-      sleep_baseline_minutes: mean(before.map((s: { total_sleep_duration?: number }) => (s.total_sleep_duration ?? 0) / 60).filter(Boolean)),
-    };
+    return ouraNights(data ?? [], date);
   },
 };
 
@@ -113,11 +101,10 @@ const strava: ProviderApi = {
     });
     return { access_token: t.access_token, refresh_token: t.refresh_token, expires_at: new Date(t.expires_at * 1000).toISOString() };
   },
-  async fetchDay(token, date) {
-    // Runs in the 24 hours before the start of the day (Garmin runs arrive through Strava).
-    const end = Date.parse(`${date}T00:00:00Z`) / 1000;
+  async fetchDay(token) {
+    // Runs in the last 24 hours (Garmin runs arrive through Strava).
     const activities: StravaActivity[] = await getJson(
-      `https://www.strava.com/api/v3/athlete/activities?after=${end - 86400}&before=${end + 86400}&per_page=50`, token,
+      `https://www.strava.com/api/v3/athlete/activities?after=${runsSince(Date.now())}&per_page=50`, token,
     );
     return { runs: activities.map(stravaRun).filter((r): r is Run => r !== null) };
   },
