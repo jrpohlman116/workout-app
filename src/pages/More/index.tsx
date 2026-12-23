@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
-import CalculatorPage from '../Calculator';
+import { OneRepMaxEstimator, PlateCalculator, WilksCalculator } from '../Calculator';
 import { AttemptPicker, PercentageChart, WarmupCalculator } from './Tools';
 import {
   AccountSettings, AppSettings, EquipmentSettings, IntegrationsSettings, ProgramSettings, TrainingPreferences,
@@ -17,6 +17,7 @@ interface MorePageProps {
 const TOOLS = [
   { id: 'plates', label: 'Plate calculator', hint: 'Which plates to load for any weight' },
   { id: '1rm', label: '1RM estimator', hint: 'Estimate a max from a recent set' },
+  { id: 'wilks', label: 'Wilks score', hint: 'Compare your total across bodyweights' },
   { id: 'warmups', label: 'Warm-up calculator', hint: 'Warm-up sets up to your working weight' },
   { id: 'percentages', label: 'Percentage chart', hint: 'Your training max at every percentage' },
   { id: 'attempts', label: 'Meet attempt picker', hint: 'Openers, seconds and thirds from your maxes' },
@@ -39,8 +40,6 @@ export default function MorePage({ page: requested, onOpen, onBack }: MorePagePr
   const entry = ALL.find(e => e.id === page);
 
   if (page && entry) {
-    // The calculator keeps its own header and tabs.
-    if (page === 'plates' || page === '1rm') return <CalculatorPage key={page} initialTab={page === 'plates' ? 'plates' : '1rm'} />;
     return (
       <div className="min-h-screen pb-24">
         <div className="bg-white dark:bg-gray-800">
@@ -52,6 +51,9 @@ export default function MorePage({ page: requested, onOpen, onBack }: MorePagePr
           <PageHeader eyebrow={entry.group} title={entry.label} />
         </div>
         <div className="max-w-md mx-auto px-4 py-6">
+          {page === 'plates' && <PlateCalculator />}
+          {page === '1rm' && <OneRepMaxEstimator />}
+          {page === 'wilks' && <WilksCalculator />}
           {page === 'warmups' && <WarmupCalculator />}
           {page === 'percentages' && <PercentageChart />}
           {page === 'attempts' && <AttemptPicker />}
