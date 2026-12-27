@@ -21,13 +21,13 @@ type Table = (typeof TABLES)[number];
 
 const testPassword = 'TestPassword123!';
 
-function newRow(table: Table, userId: string) {
+function newRow(table: Table, userId: string): Record<string, unknown> {
   return table === 'progress_predictions'
     ? { user_id: userId, lift_type: 'squat', prediction_cycle_1: 300, confidence_score: 50 }
     : { user_id: userId, lift_type: 'squat', program_variation: `rls-${Math.random().toString(36).slice(2)}`, exercises_data: [] };
 }
 
-function changed(table: Table) {
+function changed(table: Table): Record<string, unknown> {
   return table === 'progress_predictions' ? { prediction_cycle_1: 999 } : { exercises_data: [{ name: 'changed' }] };
 }
 
