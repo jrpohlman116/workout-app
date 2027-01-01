@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -6,6 +6,8 @@ import { supabase } from '../../lib/supabase';
 import { backoffResult, sessionShare, tmDelta, tmSteps } from '../../lib/today/summary';
 import { shareWorkoutImage } from '../../lib/shareWorkout';
 import { summarizeSets } from '../../lib/today/accessories';
+import { sessionMuscles } from '../../lib/muscles';
+import MuscleMap from '../../components/features/MuscleMap';
 import type { LiftId, TmUpdate, Unit } from '../../lib/programs/types';
 import type { LoggedSet, TodaySession } from '../../lib/today/session';
 import type { PlanAccessory } from '../../lib/today/plan';
@@ -70,6 +72,11 @@ export default function SessionDone(props: SessionDoneProps) {
   }, [userId, lift, sessionId, planned.backoffTarget]);
 
   const today = backoffResult(session.backoffs, planned.backoffTarget);
+  // Just for fun: the muscles today's lifting worked, for the muscle map.
+  const muscles = useMemo(() => sessionMuscles({
+    lift: session.top || session.backoffs.length ? lift : null,
+    exercises: accessories.filter((_, i) => (session.accessories[i] ?? []).length > 0).map(a => a.shownName),
+  }), [lift, session.top, session.backoffs.length, session.accessories, accessories]);
   const top = session.top;
 
   const [sharing, setSharing] = useState(false);
@@ -200,6 +207,16 @@ export default function SessionDone(props: SessionDoneProps) {
                 );
               })}
             </ul>
+          </Card>
+        )}
+
+        {(muscles.primary.length > 0 || muscles.secondary.length > 0) && (
+          <Card className="p-5 space-y-3">
+            <h2 className="text-h4 text-gray-900 dark:text-gray-100">Muscles worked</h2>
+            <MuscleMap primary={muscles.primary} secondary={muscles.secondary} />
+            {muscles.unmapped.length > 0 && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">Not on the map: {muscles.unmapped.join(', ')}</p>
+            )}
           </Card>
         )}
 
